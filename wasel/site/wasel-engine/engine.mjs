@@ -47,9 +47,9 @@ function loadConfig() {
     dataDir: process.env.DATA_DIR || fileCfg.DATA_DIR || path.join(__dirname, 'data'),
     port: Number(process.env.PORT || fileCfg.PORT || 3000),
     tz: process.env.APP_TIMEZONE || fileCfg.TIMEZONE || 'Asia/Baghdad',
-    // سحب كل سجل المحادثات عند الربط. ثقيل على الذاكرة باستضافة ضعيفة - يمكن تطفيه من config.json
-    syncFullHistory: (process.env.SYNC_FULL_HISTORY ?? fileCfg.SYNC_FULL_HISTORY) === undefined
-      ? true : String(process.env.SYNC_FULL_HISTORY ?? fileCfg.SYNC_FULL_HISTORY) !== 'false',
+    // سحب كل سجل المحادثات عند الربط. ثقيل على الذاكرة وقد يكرّش المحرك (OOM) باستضافة ضعيفة.
+    // مطفّي افتراضياً للاستقرار؛ شغّله فقط لو استضافتك قوية: SYNC_FULL_HISTORY=true بـ config.json
+    syncFullHistory: String(process.env.SYNC_FULL_HISTORY ?? fileCfg.SYNC_FULL_HISTORY ?? 'false') === 'true',
   };
 }
 
@@ -69,7 +69,7 @@ for (const d of [CFG.dataDir, SESSIONS_DIR, MEDIA_DIR, CAMPAIGNS_DIR]) fs.mkdirS
 const logger = pino({ level: 'silent' });
 const DEFAULT_DELAY = 15;
 const DEFAULT_MEDIA_DELAY = 2;
-const ENGINE_VERSION = 21; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
+const ENGINE_VERSION = 22; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
 const STARTED_AT = Date.now(); // لحساب مدة تشغيل المحرك (نكشف فيها إعادة التشغيل المتكررة)
 const MAX_BODY = 60 * 1024 * 1024; // وسائط الحملات تجي base64 بجسم الطلب
 
