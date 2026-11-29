@@ -76,11 +76,29 @@ function inbox_cache_load(string $accId, string $kind): ?array
 }
 
 /** يستنتج سبب عدم فتح محادثات رقم + الحل، من نتيجة التشخيص */
-function inbox_diag_cause(array $diag, array $ib, int $ibSt, int $ms): array
+function inbox_diag_cause(array $diag, array $ib, int $ibSt, int $ms, array $health = []): array
 {
+    $healthUp = !empty($health['ok']);
+    $hv = (int)($health['version'] ?? 0);
+    $hup = (int)($health['uptime_sec'] ?? 0);
+    $hmem = (int)($health['mem_mb'] ?? 0);
     if (empty($diag['ok'])) {
-        return ['المحرك ما يرد (متوقف أو مشغول جداً أو يعيد التشغيل)',
-            'افتح install.php وتأكد حالة المحرك «شغّال». لو نسخته قديمة ارفع المحرك الجديد وRestart.'];
+        // نميّز: محرك متوقف تماماً، محرك يكرش (ذاكرة/إقلاع متكرر)، أو محرك نسخة قديمة
+        if (!$healthUp) {
+            return ['المحرك متوقف أو يعيد التشغيل حالياً (ما يرد على الفحص ولا على جلب المحادثات)',
+                'افتح install.php: لو الحالة «متوقف» اضغط Restart من Setup Node.js App وتأكد «Run NPM Install». ولو يرجع يتوقف كل شوية فهو يكرش - غالباً ضغط ذاكرة (RAM)، كلّمنا نطفي سحب السجل الكامل.'];
+        }
+        if ($hv && $hv < 21) {
+            return ["المحرك المرفوع نسخة قديمة (نسخة {$hv}) - ما يعرف نظام الفحص",
+                'ارفع ملفات المحرك الجديدة (خصوصاً wasel-engine/engine.mjs) ثم اضغط Restart من Setup Node.js App.'];
+        }
+        if ($hup > 0 && $hup < 90) {
+            $full = !empty($health['full_history']);
+            return ["المحرك يعيد التشغيل بشكل متكرر (يشتغل من {$hup} ثانية فقط" . ($hmem ? "، الذاكرة {$hmem} م.ب" : '') . ')',
+                ($hmem > 450 ? 'ضغط ذاكرة بسبب سحب كل السجل. ' : '') . ($full ? 'عطّل «سحب كل السجل»: بملف wasel-engine/config.json أضف "SYNC_FULL_HISTORY": "false" ثم Restart. ' : '') . 'أو ارفع RAM الاستضافة.'];
+        }
+        return ['المحرك يرد على الصحة بس مو على هذا الرقم - غالباً مشغول لحظة',
+            'جرّب بعد دقيقة. لو استمر، افتح install.php وتأكد المحرك «شغّال» ونسخته حديثة.'];
     }
     $up = (int)($diag['uptime_sec'] ?? 0);
     $mem = (int)($diag['mem_mb'] ?? 0);
@@ -133,6 +151,7 @@ function inbox_routes(): array
         // تشخيص رقم: ليش محادثاته ما تفتح؟ (يجمع حالة المحرك والرقم وتوقيت الجلب)
         ['GET', '#^/api/inbox/([\w-]+)/diag$#', function ($accId) {
             inbox_acc($accId);
+            $health = engine_json('GET', '/health', null, 6);
             $diag = engine_json('GET', '/accounts/' . rawurlencode($accId) . '/diag', null, 8);
             $t = microtime(true);
             $ib = engine_json('GET', '/accounts/' . rawurlencode($accId) . '/inbox', null, 22);
@@ -140,8 +159,15 @@ function inbox_routes(): array
             $ibSt = $ib['_status'] ?? 0;
             $cache = inbox_cache_load($accId, 'list');
             // نستنتج السبب والحل
-            [$cause, $fix] = inbox_diag_cause($diag, $ib, $ibSt, $ms);
+            [$cause, $fix] = inbox_diag_cause($diag, $ib, $ibSt, $ms, $health);
+            // لو فحص الرقم ما اشتغل (محرك قديم) بس الصحة شغّالة، نعبّي من health
+            if (empty($diag['ok']) && !empty($health['ok'])) {
+                $diag = ['ok' => false, 'version' => $health['version'] ?? null,
+                    'uptime_sec' => $health['uptime_sec'] ?? null, 'mem_mb' => $health['mem_mb'] ?? null];
+            }
             json_out(['ok' => true, 'diag' => $diag, 'diag_ok' => !empty($diag['ok']),
+                'engine_up' => !empty($health['ok']), 'engine_version' => $health['version'] ?? null,
+                'engine_uptime' => $health['uptime_sec'] ?? null, 'engine_mem' => $health['mem_mb'] ?? null,
                 'inbox_ok' => !empty($ib['ok']), 'inbox_status' => $ibSt, 'inbox_ms' => $ms,
                 'inbox_error' => $ib['error'] ?? null, 'inbox_chats' => isset($ib['chats']) ? count($ib['chats']) : 0,
                 'has_cache' => (bool)$cache, 'cache_chats' => $cache ? count($cache['data']['chats'] ?? []) : 0,

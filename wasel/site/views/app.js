@@ -622,7 +622,7 @@ async function ibDiag(acc) {
   const d = r.diag || {}, stMap = { connected: 'متصل', qr: 'ينتظر مسح QR', connecting: 'يحاول يتصل', closed: 'منقطع', idle: 'متوقف' };
   const yn = b => b ? '<span style="color:var(--wa,#25d366);font-weight:800">✓ نعم</span>' : '<span style="color:var(--red);font-weight:800">✗ لا</span>';
   const rows = [
-    ['المحرك', r.diag_ok ? `يرد ✓ · نسخة ${esc(d.version || '?')} · يشتغل من ${fmtDur(d.uptime_sec)} · ذاكرة ${esc(d.mem_mb || '?')} م.ب` : '<span style="color:var(--red)">ما يرد ✗</span>'],
+    ['المحرك', r.engine_up ? `يرد ✓ · نسخة ${esc(r.engine_version || '?')} · يشتغل من ${fmtDur(r.engine_uptime)} · ذاكرة ${esc(r.engine_mem || '?')} م.ب` : '<span style="color:var(--red)">متوقف / ما يرد ✗</span>'],
     ['الرقم مربوط بالمحرك', yn(d.registered)],
     ['الرقم متصل بواتساب', yn(d.connected) + (d.status ? ` <small style="color:var(--text3)">(${esc(stMap[d.status] || d.status)})</small>` : '')],
     ['يسحب السجل الآن', d.syncing ? `نعم · عالج ${fmt(d.hist_total || 0)} رسالة` : 'لا'],

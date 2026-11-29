@@ -47,6 +47,9 @@ function loadConfig() {
     dataDir: process.env.DATA_DIR || fileCfg.DATA_DIR || path.join(__dirname, 'data'),
     port: Number(process.env.PORT || fileCfg.PORT || 3000),
     tz: process.env.APP_TIMEZONE || fileCfg.TIMEZONE || 'Asia/Baghdad',
+    // سحب كل سجل المحادثات عند الربط. ثقيل على الذاكرة باستضافة ضعيفة - يمكن تطفيه من config.json
+    syncFullHistory: (process.env.SYNC_FULL_HISTORY ?? fileCfg.SYNC_FULL_HISTORY) === undefined
+      ? true : String(process.env.SYNC_FULL_HISTORY ?? fileCfg.SYNC_FULL_HISTORY) !== 'false',
   };
 }
 
@@ -169,7 +172,7 @@ async function startAccount(id) {
       logger,
       browser: Browsers.ubuntu('Chrome'),
       markOnlineOnConnect: false,
-      syncFullHistory: true, // نسحب كل المحادثات السابقة عند الربط (تظهر كلها بصندوق واتساب)
+      syncFullHistory: CFG.syncFullHistory, // سحب كل المحادثات السابقة (يمكن تطفيه من config.json لو الذاكرة ضعيفة)
       generateHighQualityLinkPreview: false,
     });
     r.sock = sock;
@@ -1200,7 +1203,7 @@ async function deleteAccount(id) {
 }
 
 const routes = [
-  ['GET', /^\/health$/, async () => [200, { ok: true, version: ENGINE_VERSION, accounts: Object.keys(registry).length, time: fmt(now()), uptime_sec: Math.round((Date.now() - STARTED_AT) / 1000), mem_mb: Math.round(process.memoryUsage().rss / 1048576) }]],
+  ['GET', /^\/health$/, async () => [200, { ok: true, version: ENGINE_VERSION, accounts: Object.keys(registry).length, time: fmt(now()), uptime_sec: Math.round((Date.now() - STARTED_AT) / 1000), mem_mb: Math.round(process.memoryUsage().rss / 1048576), full_history: CFG.syncFullHistory }]],
 
   ['GET', /^\/accounts$/, async () => [200, Object.keys(registry).map(accountInfo)]],
 
