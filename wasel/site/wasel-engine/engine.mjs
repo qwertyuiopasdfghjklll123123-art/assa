@@ -66,7 +66,7 @@ for (const d of [CFG.dataDir, SESSIONS_DIR, MEDIA_DIR, CAMPAIGNS_DIR]) fs.mkdirS
 const logger = pino({ level: 'silent' });
 const DEFAULT_DELAY = 15;
 const DEFAULT_MEDIA_DELAY = 2;
-const ENGINE_VERSION = 19; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
+const ENGINE_VERSION = 20; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
 const MAX_BODY = 60 * 1024 * 1024; // وسائط الحملات تجي base64 بجسم الطلب
 
 const now = () => new Date();
@@ -237,7 +237,19 @@ async function startAccount(id) {
     sock.ev.on('messages.update', (u) => { try { onStatusUpdate(u); } catch { /* ignore */ } try { inboxStatus(id, u); } catch { /* ignore */ } });
     // سجل المحادثات أول ربط + أسماء جهات الاتصال + تحديثات المحادثات (غير مقروءة...)
     sock.ev.on('messaging-history.set', ({ chats, contacts, messages }) => {
-      try { inboxNames(id, contacts); inboxChats(id, chats); for (const m of messages || []) inboxAdd(id, m); } catch (e) { console.error('[محادثات] سجل:', e.message); }
+      // نعالج السجل (قد يكون آلاف الرسائل مع syncFullHistory) على دفعات ونتنفّس بينها
+      // حتى ما نحجب حلقة الأحداث فتنتهي مهلة طلبات باقي الأرقام (كانت تطلع «المحرك متوقف»).
+      (async () => {
+        try {
+          inboxNames(id, contacts);
+          inboxChats(id, chats);
+          const msgs = messages || [];
+          for (let i = 0; i < msgs.length; i++) {
+            inboxAdd(id, msgs[i]);
+            if ((i & 255) === 255) await new Promise((r) => setImmediate(r)); // نتنفّس كل 256 رسالة
+          }
+        } catch (e) { console.error('[محادثات] سجل:', e.message); }
+      })();
     });
     sock.ev.on('contacts.upsert', (c) => { try { inboxNames(id, c); } catch { /* ignore */ } });
     sock.ev.on('contacts.update', (c) => { try { inboxNames(id, c); } catch { /* ignore */ } });

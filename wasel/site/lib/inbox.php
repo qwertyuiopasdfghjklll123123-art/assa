@@ -81,7 +81,7 @@ function inbox_routes(): array
         // قائمة المحادثات
         ['GET', '#^/api/inbox/([\w-]+)$#', function ($accId) {
             inbox_acc($accId);
-            $r = engine_json('GET', '/accounts/' . rawurlencode($accId) . '/inbox', null, 10);
+            $r = engine_json('GET', '/accounts/' . rawurlencode($accId) . '/inbox', null, 20);
             $st = $r['_status'] ?? 503;
             unset($r['_status']);
             if ($st === 200 && !empty($r['ok'])) {
@@ -104,7 +104,7 @@ function inbox_routes(): array
             }
             $since = (int)($_GET['since'] ?? 0);
             $q = http_build_query(['jid' => $jid, 'since' => $since, 'read' => !empty($_GET['read']) ? '1' : '0']);
-            $r = engine_json('GET', '/accounts/' . rawurlencode($accId) . '/inbox/chat?' . $q, null, 10);
+            $r = engine_json('GET', '/accounts/' . rawurlencode($accId) . '/inbox/chat?' . $q, null, 20);
             $st = $r['_status'] ?? 503;
             unset($r['_status']);
             $ck = 'chat-' . substr(md5($jid), 0, 16);

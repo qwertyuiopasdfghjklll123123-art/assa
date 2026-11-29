@@ -694,7 +694,10 @@ R.inbox = async (el, p) => {
     if (!r.ok) {
       if (!IB.chats.length) {
         const off = /غير شغّال|غير متصل|محرك/.test(r.error || '');
-        $('#ibList').innerHTML = `<div class="card">${empty('fa-solid fa-plug-circle-xmark', off ? 'محادثاتك محفوظة - بس محرك واتساب يعيد التشغيل حالياً' : (r.error || 'تعذر جلب المحادثات'), off ? `<div class="hint" style="line-height:1.9">جرّب بعد دقيقة.${ADMIN ? ' لو استمر: <a href="/install.php" target="_blank" style="font-weight:800;color:var(--primary)">افتح صفحة المحرك</a> وتأكد «Run NPM Install» ثم Restart' : ''}</div>` : '')}</div>`;
+        // غالباً الرقم يحمّل سجله لأول مرة (سحب كل المحادثات ياخذ دقيقة)، أو المحرك مشغول لحظة
+        const title = off ? 'يحمّل محادثات هذا الرقم الآن' : (r.error || 'تعذر جلب المحادثات');
+        const hint = off ? `<div class="hint" style="line-height:1.9">لو ربطت الرقم جديد، سحب كل المحادثات السابقة قد ياخذ دقيقة - تنعرض لحالها. جرّب «كل الحسابات» أو انتظر شوية.${ADMIN ? '<br>لو استمر طويلاً: <a href="/install.php" target="_blank" style="font-weight:800;color:var(--primary)">افتح صفحة المحرك</a> وتأكد شغّال.' : ''}</div>` : '';
+        $('#ibList').innerHTML = `<div class="card">${empty('fa-solid fa-hourglass-half', title, hint)}</div>`;
       }
       return;
     }
