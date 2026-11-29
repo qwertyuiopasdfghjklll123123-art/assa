@@ -75,6 +75,41 @@ function inbox_cache_load(string $accId, string $kind): ?array
     return is_array($d) ? ['data' => $d, 'at' => @filemtime($f) ?: time()] : null;
 }
 
+/** يستنتج سبب عدم فتح محادثات رقم + الحل، من نتيجة التشخيص */
+function inbox_diag_cause(array $diag, array $ib, int $ibSt, int $ms): array
+{
+    if (empty($diag['ok'])) {
+        return ['المحرك ما يرد (متوقف أو مشغول جداً أو يعيد التشغيل)',
+            'افتح install.php وتأكد حالة المحرك «شغّال». لو نسخته قديمة ارفع المحرك الجديد وRestart.'];
+    }
+    $up = (int)($diag['uptime_sec'] ?? 0);
+    $mem = (int)($diag['mem_mb'] ?? 0);
+    if ($up > 0 && $up < 90) {
+        return ["المحرك أعاد التشغيل قبل {$up} ثانية" . ($mem ? " (الذاكرة {$mem} م.ب)" : ''),
+            $mem > 450 ? 'غالباً ضغط ذاكرة بسبب سحب كل السجل - ارفع خطة الاستضافة (RAM) أو قلّل الأرقام، أو كلّمنا نطفي سحب السجل الكامل.' : 'انتظر دقيقة لين يستقر المحرك ثم جرّب.'];
+    }
+    if (empty($diag['registered'])) {
+        return ['الرقم مو مربوط بالمحرك', 'من «أرقامي» احذف الرقم وأعد ربطه (امسح QR من جديد).'];
+    }
+    if (empty($diag['connected'])) {
+        $stMap = ['qr' => 'ينتظر مسح QR', 'connecting' => 'يحاول يتصل', 'closed' => 'انقطع', 'idle' => 'متوقف'];
+        $s = $stMap[$diag['status'] ?? ''] ?? ($diag['status'] ?? 'غير متصل');
+        return ["الرقم غير متصل بواتساب (الحالة: {$s})", 'من «أرقامي» افتح الرقم وأعد ربطه - امسح رمز QR من واتساب ← الأجهزة المرتبطة.'];
+    }
+    if (!empty($diag['syncing']) || $ibSt === 0) {
+        $h = (int)($diag['hist_total'] ?? 0);
+        return ["الرقم متصل بس المحرك يسحب سجله الآن" . ($h ? " (عالج {$h} رسالة لحد الآن)" : '') . ($ibSt === 0 ? " - الجلب تجاوز المهلة ({$ms}ms)" : ''),
+            'انتظر دقيقة-دقيقتين (السحب الأول للسجل الكامل ياخذ وقت حسب حجم محادثاتك)، وراح تنعرض لحالها.'];
+    }
+    if (!empty($ib['ok'])) {
+        $n = isset($ib['chats']) ? count($ib['chats']) : 0;
+        return $n > 0 ? ["يشتغل الآن ✓ ({$n} محادثة)", 'لو ما تظهر، حدّث الصفحة.']
+            : ['الرقم متصل بس ماكو محادثات محفوظة بعد', 'المحادثات تنضاف مع أول رسالة توصلك أو ترسلها. لو تريد السجل القديم، أعد ربط الرقم.'];
+    }
+    return ['رد غير متوقع من المحرك: ' . mb_substr((string)($ib['error'] ?? '—'), 0, 80),
+        'جرّب بعد دقيقة، ولو استمر ارفع المحرك الجديد وRestart.'];
+}
+
 function inbox_routes(): array
 {
     return [
@@ -94,6 +129,23 @@ function inbox_routes(): array
                 json_out($cache['data'] + ['offline' => true, 'cached_at' => $cache['at']], 200);
             }
             json_out($r, $st === 200 ? 200 : $st);
+        }],
+        // تشخيص رقم: ليش محادثاته ما تفتح؟ (يجمع حالة المحرك والرقم وتوقيت الجلب)
+        ['GET', '#^/api/inbox/([\w-]+)/diag$#', function ($accId) {
+            inbox_acc($accId);
+            $diag = engine_json('GET', '/accounts/' . rawurlencode($accId) . '/diag', null, 8);
+            $t = microtime(true);
+            $ib = engine_json('GET', '/accounts/' . rawurlencode($accId) . '/inbox', null, 22);
+            $ms = (int)round((microtime(true) - $t) * 1000);
+            $ibSt = $ib['_status'] ?? 0;
+            $cache = inbox_cache_load($accId, 'list');
+            // نستنتج السبب والحل
+            [$cause, $fix] = inbox_diag_cause($diag, $ib, $ibSt, $ms);
+            json_out(['ok' => true, 'diag' => $diag, 'diag_ok' => !empty($diag['ok']),
+                'inbox_ok' => !empty($ib['ok']), 'inbox_status' => $ibSt, 'inbox_ms' => $ms,
+                'inbox_error' => $ib['error'] ?? null, 'inbox_chats' => isset($ib['chats']) ? count($ib['chats']) : 0,
+                'has_cache' => (bool)$cache, 'cache_chats' => $cache ? count($cache['data']['chats'] ?? []) : 0,
+                'cause' => $cause, 'fix' => $fix]);
         }],
         // رسائل محادثة (since = الجديدة بس، read = علّمها مقروءة)
         ['GET', '#^/api/inbox/([\w-]+)/chat$#', function ($accId) {

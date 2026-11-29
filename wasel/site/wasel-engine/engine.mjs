@@ -66,7 +66,8 @@ for (const d of [CFG.dataDir, SESSIONS_DIR, MEDIA_DIR, CAMPAIGNS_DIR]) fs.mkdirS
 const logger = pino({ level: 'silent' });
 const DEFAULT_DELAY = 15;
 const DEFAULT_MEDIA_DELAY = 2;
-const ENGINE_VERSION = 20; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
+const ENGINE_VERSION = 21; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
+const STARTED_AT = Date.now(); // لحساب مدة تشغيل المحرك (نكشف فيها إعادة التشغيل المتكررة)
 const MAX_BODY = 60 * 1024 * 1024; // وسائط الحملات تجي base64 بجسم الطلب
 
 const now = () => new Date();
@@ -240,15 +241,19 @@ async function startAccount(id) {
       // نعالج السجل (قد يكون آلاف الرسائل مع syncFullHistory) على دفعات ونتنفّس بينها
       // حتى ما نحجب حلقة الأحداث فتنتهي مهلة طلبات باقي الأرقام (كانت تطلع «المحرك متوقف»).
       (async () => {
+        const rr = rt(id);
         try {
+          rr.syncing = true; rr.lastHistoryAt = Date.now();
           inboxNames(id, contacts);
           inboxChats(id, chats);
           const msgs = messages || [];
+          rr.histTotal = (rr.histTotal || 0) + msgs.length;
           for (let i = 0; i < msgs.length; i++) {
             inboxAdd(id, msgs[i]);
             if ((i & 255) === 255) await new Promise((r) => setImmediate(r)); // نتنفّس كل 256 رسالة
           }
         } catch (e) { console.error('[محادثات] سجل:', e.message); }
+        finally { rr.syncing = false; }
       })();
     });
     sock.ev.on('contacts.upsert', (c) => { try { inboxNames(id, c); } catch { /* ignore */ } });
@@ -1195,7 +1200,7 @@ async function deleteAccount(id) {
 }
 
 const routes = [
-  ['GET', /^\/health$/, async () => [200, { ok: true, version: ENGINE_VERSION, accounts: Object.keys(registry).length, time: fmt(now()) }]],
+  ['GET', /^\/health$/, async () => [200, { ok: true, version: ENGINE_VERSION, accounts: Object.keys(registry).length, time: fmt(now()), uptime_sec: Math.round((Date.now() - STARTED_AT) / 1000), mem_mb: Math.round(process.memoryUsage().rss / 1048576) }]],
 
   ['GET', /^\/accounts$/, async () => [200, Object.keys(registry).map(accountInfo)]],
 
@@ -1317,6 +1322,22 @@ const routes = [
   }],
 
   // ---------------------------------------------------------------- المحادثات
+  // تشخيص رقم: ليش محادثاته ما تفتح؟ (سريع - يقرأ من الذاكرة بدون حجب)
+  ['GET', /^\/accounts\/([\w-]+)\/diag$/, async (m) => {
+    const id = m[1], reg = registry[id], r = runtime.get(id), d = inboxOf(id);
+    let msgs = 0; if (d) for (const k in d.msgs) msgs += (d.msgs[k] || []).length;
+    const mem = process.memoryUsage();
+    return [200, {
+      ok: true, version: ENGINE_VERSION,
+      uptime_sec: Math.round((Date.now() - STARTED_AT) / 1000),
+      mem_mb: Math.round(mem.rss / 1048576),
+      accounts_total: Object.keys(registry).length,
+      registered: Boolean(reg), status: r?.status || 'idle', connected: isConnected(id),
+      syncing: Boolean(r?.syncing), hist_total: r?.histTotal || 0,
+      last_history_sec: r?.lastHistoryAt ? Math.round((Date.now() - r.lastHistoryAt) / 1000) : null,
+      chats: d ? Object.keys(d.chats).length : 0, msgs,
+    }];
+  }],
   ['GET', /^\/accounts\/([\w-]+)\/inbox$/, async (m) => {
     if (!registry[m[1]]) return [404, { ok: false, error: 'حساب غير موجود' }];
     const d = inboxOf(m[1]);
