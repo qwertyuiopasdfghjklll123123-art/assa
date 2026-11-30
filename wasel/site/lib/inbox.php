@@ -76,12 +76,22 @@ function inbox_cache_load(string $accId, string $kind): ?array
 }
 
 /** يستنتج سبب عدم فتح محادثات رقم + الحل، من نتيجة التشخيص */
-function inbox_diag_cause(array $diag, array $ib, int $ibSt, int $ms, array $health = []): array
+function inbox_diag_cause(array $diag, array $ib, int $ibSt, int $ms, array $health = [], ?bool $inEngine = null, ?string $engineStatus = null): array
 {
     $healthUp = !empty($health['ok']);
     $hv = (int)($health['version'] ?? 0);
     $hup = (int)($health['uptime_sec'] ?? 0);
     $hmem = (int)($health['mem_mb'] ?? 0);
+    // الكشف الحاسم: المحرك شغّال بس هذا الرقم مو بقائمته الحية = جلسته مكسورة/مو مربوط فعلاً
+    if ($healthUp && $inEngine === false) {
+        return ['الرقم مو مربوط فعلياً بالمحرك (موجود بالموقع بس جلسته بواتساب مكسورة أو انقطعت)',
+            'الحل المضمون: من «أرقامي» احذف هذا الرقم، ثم «أضف رقم» وامسح رمز QR من واتساب (الأجهزة المرتبطة) من جديد. بعدها يشتغل مثل باقي الأرقام.'];
+    }
+    if ($healthUp && $inEngine === true && $engineStatus && $engineStatus !== 'connected') {
+        $stMap = ['qr' => 'ينتظر مسح QR', 'connecting' => 'يحاول يتصل', 'closed' => 'منقطع', 'idle' => 'متوقف'];
+        return ['الرقم مربوط بس مو متصل بواتساب (الحالة: ' . ($stMap[$engineStatus] ?? $engineStatus) . ')',
+            'من «أرقامي» افتح الرقم وأعد ربطه - امسح رمز QR من واتساب ← الأجهزة المرتبطة. لو ما ينفع، احذفه وأضفه من جديد.'];
+    }
     if (empty($diag['ok'])) {
         // نميّز: محرك متوقف تماماً، محرك يكرش (ذاكرة/إقلاع متكرر)، أو محرك نسخة قديمة
         if (!$healthUp) {
@@ -153,13 +163,17 @@ function inbox_routes(): array
             inbox_acc($accId);
             $health = engine_json('GET', '/health', null, 6);
             $diag = engine_json('GET', '/accounts/' . rawurlencode($accId) . '/diag', null, 8);
+            // هل الرقم موجود فعلاً بقائمة المحرك الحية؟ وبأي حالة؟ (الكشف الحاسم)
+            $live = engine_accounts();
+            $inEngine = isset($live[$accId]);
+            $engineStatus = $live[$accId]['status'] ?? null;
             $t = microtime(true);
             $ib = engine_json('GET', '/accounts/' . rawurlencode($accId) . '/inbox', null, 22);
             $ms = (int)round((microtime(true) - $t) * 1000);
             $ibSt = $ib['_status'] ?? 0;
             $cache = inbox_cache_load($accId, 'list');
             // نستنتج السبب والحل
-            [$cause, $fix] = inbox_diag_cause($diag, $ib, $ibSt, $ms, $health);
+            [$cause, $fix] = inbox_diag_cause($diag, $ib, $ibSt, $ms, $health, $inEngine, $engineStatus);
             // لو فحص الرقم ما اشتغل (محرك قديم) بس الصحة شغّالة، نعبّي من health
             if (empty($diag['ok']) && !empty($health['ok'])) {
                 $diag = ['ok' => false, 'version' => $health['version'] ?? null,
@@ -168,6 +182,7 @@ function inbox_routes(): array
             json_out(['ok' => true, 'diag' => $diag, 'diag_ok' => !empty($diag['ok']),
                 'engine_up' => !empty($health['ok']), 'engine_version' => $health['version'] ?? null,
                 'engine_uptime' => $health['uptime_sec'] ?? null, 'engine_mem' => $health['mem_mb'] ?? null,
+                'in_engine' => $inEngine, 'engine_status' => $engineStatus,
                 'inbox_ok' => !empty($ib['ok']), 'inbox_status' => $ibSt, 'inbox_ms' => $ms,
                 'inbox_error' => $ib['error'] ?? null, 'inbox_chats' => isset($ib['chats']) ? count($ib['chats']) : 0,
                 'has_cache' => (bool)$cache, 'cache_chats' => $cache ? count($cache['data']['chats'] ?? []) : 0,

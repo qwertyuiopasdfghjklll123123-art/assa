@@ -615,16 +615,19 @@ function ibPreview(l) {
 const fmtDur = s => { s = +s || 0; if (s < 60) return s + ' ثانية'; if (s < 3600) return Math.round(s / 60) + ' دقيقة'; return Math.round(s / 3600) + ' ساعة'; };
 /** فحص رقم: ليش محادثاته ما تفتح؟ يعرض السبب والحل وتفاصيل تقنية */
 async function ibDiag(acc) {
+  IB.diagMode = true;
   const box = document.querySelector('#ibList'); if (box) box.innerHTML = '<div class="card"><div class="skel" style="height:160px"></div></div>';
   const r = await api(`/api/inbox/${acc}/diag`);
   if (!box) return;
   if (!r.ok) { box.innerHTML = `<div class="card">${empty('fa-solid fa-triangle-exclamation', r.error || 'تعذر الفحص - المحرك ما يرد')}</div>`; return; }
   const d = r.diag || {}, stMap = { connected: 'متصل', qr: 'ينتظر مسح QR', connecting: 'يحاول يتصل', closed: 'منقطع', idle: 'متوقف' };
   const yn = b => b ? '<span style="color:var(--wa,#25d366);font-weight:800">✓ نعم</span>' : '<span style="color:var(--red);font-weight:800">✗ لا</span>';
+  // لو الجلسة مكسورة (الرقم مو بقائمة المحرك الحية، أو مو متصل) نبرز زر إعادة الربط
+  const brokenSession = r.engine_up && (r.in_engine === false || (r.engine_status && r.engine_status !== 'connected') || (d.connected === false));
   const rows = [
     ['المحرك', r.engine_up ? `يرد ✓ · نسخة ${esc(r.engine_version || '?')} · يشتغل من ${fmtDur(r.engine_uptime)} · ذاكرة ${esc(r.engine_mem || '?')} م.ب` : '<span style="color:var(--red)">متوقف / ما يرد ✗</span>'],
-    ['الرقم مربوط بالمحرك', yn(d.registered)],
-    ['الرقم متصل بواتساب', yn(d.connected) + (d.status ? ` <small style="color:var(--text3)">(${esc(stMap[d.status] || d.status)})</small>` : '')],
+    ['الرقم ظاهر بقائمة المحرك', r.engine_up ? yn(r.in_engine) + (r.engine_status ? ` <small style="color:var(--text3)">(${esc(stMap[r.engine_status] || r.engine_status)})</small>` : '') : '؟'],
+    ['الرقم متصل بواتساب', r.engine_up ? yn(r.in_engine && r.engine_status === 'connected') : '؟'],
     ['يسحب السجل الآن', d.syncing ? `نعم · عالج ${fmt(d.hist_total || 0)} رسالة` : 'لا'],
     ['محادثات محفوظة بالمحرك', `${fmt(d.chats || 0)} محادثة · ${fmt(d.msgs || 0)} رسالة`],
     ['جلب المحادثات الآن', r.inbox_ok ? `نجح ✓ · ${fmt(r.inbox_chats)} محادثة · ${r.inbox_ms}ms` : `<span style="color:var(--red)">فشل ✗</span> · ${r.inbox_status || 'انتهت المهلة'} · ${r.inbox_ms}ms`],
@@ -634,10 +637,11 @@ async function ibDiag(acc) {
       <div class="diag-head"><i class="fa-solid fa-stethoscope"></i> نتيجة الفحص</div>
       <div class="diag-cause"><div class="row-sub" style="color:var(--text3);font-size:12px">السبب المرجّح</div><b style="font-size:15px">${esc(r.cause)}</b>
         <div style="margin-top:8px;color:var(--text2);line-height:1.8"><i class="fa-solid fa-lightbulb" style="color:var(--orange,#f59e0b)"></i> ${esc(r.fix)}</div></div>
+      ${brokenSession ? `<button class="btn btn-wa btn-block" style="margin-top:12px" onclick="go('accounts')"><i class="fa-brands fa-whatsapp"></i> أعد ربط الرقم (امسح QR)</button>` : ''}
       <div style="margin-top:12px">${rows.map(([k, v]) => `<div class="kv"><span>${k}</span><b style="text-align:left;direction:ltr">${v}</b></div>`).join('')}</div>
       <div class="input-row" style="margin-top:14px;gap:8px">
-        <button class="btn btn-soft" style="flex:1" onclick="go('inbox',{acc:'${esc(acc)}'},false)"><i class="fa-solid fa-rotate"></i> أعد المحاولة</button>
-        <button class="btn btn-primary" style="flex:1" onclick="go('accounts')"><i class="fa-brands fa-whatsapp"></i> أرقامي</button>
+        <button class="btn btn-soft" style="flex:1" onclick="IB.diagMode=false;go('inbox',{acc:'${esc(acc)}'},false)"><i class="fa-solid fa-rotate"></i> أعد المحاولة</button>
+        <button class="btn btn-soft" style="flex:1" onclick="go('accounts')"><i class="fa-brands fa-whatsapp"></i> أرقامي</button>
       </div></div>`;
 }
 
@@ -647,6 +651,7 @@ R.inbox = async (el, p) => {
   const accs = await loadAccounts();
   if (!accs.length) { el.innerHTML = head('المحادثات') + `<div class="card">${empty('fa-brands fa-whatsapp', 'اربط رقم واتساب أولاً حتى تشوف محادثاته', `<button class="btn btn-wa" onclick="go('accounts')"><i class="fa-solid fa-link"></i> ربط رقم</button>`)}</div>`; return; }
   if (p.acc) IB.acc = p.acc;
+  if (p.acc) IB.diagMode = false;
   const accValid = IB.acc === '*' ? accs.length > 1 : accs.some(a => a.id === IB.acc);
   if (!accValid) { IB.acc = accs.length > 1 ? '*' : accs[0].id; IB.sel.clear(); }
   const allMode = IB.acc === '*';
@@ -721,6 +726,7 @@ R.inbox = async (el, p) => {
     if (IB.acc === '*') return loadAll();
     const r = await api(`/api/inbox/${IB.acc}`);
     if (!r.ok) {
+      if (IB.diagMode) return; // الفحص معروض - ما نخربط عليه
       if (!IB.chats.length) {
         const off = /غير شغّال|غير متصل|محرك/.test(r.error || '');
         // غالباً الرقم يحمّل سجله لأول مرة (سحب كل المحادثات ياخذ دقيقة)، أو المحرك مشغول لحظة
@@ -728,9 +734,11 @@ R.inbox = async (el, p) => {
         const hint = `<div class="hint" style="line-height:1.9">${off ? 'لو ربطت الرقم جديد، سحب كل المحادثات السابقة قد ياخذ دقيقة - تنعرض لحالها.' : ''}</div>
           <button class="btn btn-primary btn-sm" onclick="ibDiag('${esc(IB.acc)}')" style="margin-top:6px"><i class="fa-solid fa-stethoscope"></i> افحص سبب المشكلة</button>`;
         $('#ibList').innerHTML = `<div class="card">${empty('fa-solid fa-hourglass-half', title, hint)}</div>`;
+        ibDiag(IB.acc); // نفحص تلقائياً أول مرة حتى يبيّن السبب والحل بدون ما يضغط
       }
       return;
     }
+    IB.diagMode = false;
     if (r.offline) offBanner(r.cached_at); else { const o = $('#ibOff'); if (o) o.remove(); }
     const sig = JSON.stringify(r.chats || []);
     if (sig === IB.sig && $('#ibList .ib-list')) return; // ما تغير شي: ما نعيد الرسم (حتى الصور ما ترمش)
@@ -748,7 +756,7 @@ R.inbox = async (el, p) => {
   if ($('#ibSelMode')) $('#ibSelMode').onclick = () => { IB.selMode = !IB.selMode; if (!IB.selMode) IB.sel.clear(); $('#ibSelBar').classList.toggle('on', IB.selMode); $('#ibSelMode span').textContent = IB.selMode ? 'إلغاء التحديد' : 'تحديد'; $('#ibAll').classList.toggle('hidden', !IB.selMode); $('#ibSelN').classList.toggle('hidden', !IB.selMode); draw(); };
   if ($('#ibAll')) $('#ibAll').onclick = () => { const l = filtered(), all = l.every(c => IB.sel.has(c.jid)); l.forEach(c => all ? IB.sel.delete(c.jid) : IB.sel.add(c.jid)); draw(); };
   $d('#ibSend').onclick = () => go('ibcast', { acc: IB.acc });
-  const accChips = $('#ibAccs'); if (accChips) accChips.addEventListener('click', e => { const c = e.target.closest('[data-id]'); if (!c) return; IB.acc = c.dataset.id; IB.sel.clear(); IB.sig = null; IB.chats = []; go('inbox', { acc: IB.acc }, false); });
+  const accChips = $('#ibAccs'); if (accChips) accChips.addEventListener('click', e => { const c = e.target.closest('[data-id]'); if (!c) return; IB.acc = c.dataset.id; IB.sel.clear(); IB.sig = null; IB.chats = []; IB.diagMode = false; go('inbox', { acc: IB.acc }, false); });
   const ibNewBtn = $('#ibNew'); if (ibNewBtn) ibNewBtn.onclick = () => {
     const box = $('#ibNewBox');
     if (box.innerHTML) { box.innerHTML = ''; return; }
