@@ -69,7 +69,7 @@ for (const d of [CFG.dataDir, SESSIONS_DIR, MEDIA_DIR, CAMPAIGNS_DIR]) fs.mkdirS
 const logger = pino({ level: 'silent' });
 const DEFAULT_DELAY = 15;
 const DEFAULT_MEDIA_DELAY = 2;
-const ENGINE_VERSION = 24; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
+const ENGINE_VERSION = 25; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
 const STARTED_AT = Date.now(); // لحساب مدة تشغيل المحرك (نكشف فيها إعادة التشغيل المتكررة)
 // سجل آخر الأخطاء بالذاكرة + ملف، حتى يظهر سبب أي مشكلة بالفحص (حتى لو المحرك أعاد التشغيل)
 const recentErrors = [];
@@ -263,8 +263,9 @@ async function startAccount(id) {
         try {
           rr.syncing = true; rr.lastHistoryAt = Date.now();
           inboxNames(id, contacts);
-          inboxChats(id, chats);
-          const msgs = messages || [];
+          inboxChats(id, (chats || []).slice(0, INBOX_MAX_CHATS));
+          // نحدّ عدد الرسائل المعالَجة من حدث السجل (حماية الذاكرة باستضافة ضعيفة)
+          const msgs = (messages || []).slice(0, 6000);
           rr.histTotal = (rr.histTotal || 0) + msgs.length;
           for (let i = 0; i < msgs.length; i++) {
             inboxAdd(id, msgs[i]);
@@ -426,7 +427,9 @@ async function handleIncoming(id, m) {
 const INBOX_DIR = path.join(CFG.dataDir, 'inbox');
 fs.mkdirSync(INBOX_DIR, { recursive: true });
 const INBOX_MAX_CHATS = 3000, INBOX_MAX_MSGS = 120;
-const INBOX_FILE_MAX = 45 * 1024 * 1024; // حد حجم ملف المحادثات: ملف أضخم (من سحب سجل قديم) يُنحّى حتى ما يكرش المحرك عند قراءته (OOM)
+// حد حجم ملف المحادثات: ملف أكبر يُنحّى بدل قراءته. منخفض عمداً لأن تحويل JSON لكائنات
+// يستهلك أضعاف حجم الملف بالذاكرة، فملف 30م.ب قد يكرّش استضافة بذاكرة محدودة (OOM).
+const INBOX_FILE_MAX = 8 * 1024 * 1024;
 const inboxes = new Map(); // id -> {chats:{key:{...}}, msgs:{key:[...]}, alias:{lid:pnJid}, names:{jid:name}}
 const inboxFile = (id) => path.join(INBOX_DIR, `${id.replace(/[^a-zA-Z0-9_-]/g, '')}.json`);
 function inboxOf(id) {
@@ -1251,6 +1254,10 @@ async function deleteAccount(id) {
   await fsp.rm(sessionDir(id), { recursive: true, force: true });
   await fsp.rm(campaignFile(id), { force: true });
   inboxes.delete(id);
+  btns.delete(id); polls.delete(id);
+  // نمسح ملف المحادثات وأي نسخ ضخمة منحّاة حتى يكون إعادة الربط نظيفة تماماً
+  try { fs.unlinkSync(inboxFile(id)); } catch { /* ما موجود */ }
+  try { const base = path.basename(inboxFile(id)); for (const f of fs.readdirSync(INBOX_DIR)) if (f.startsWith(base)) fs.unlinkSync(path.join(INBOX_DIR, f)); } catch { /* ignore */ }
   await fsp.rm(inboxFile(id), { force: true });
   polls.delete(id);
   await fsp.rm(pollFile(id), { force: true });
