@@ -69,7 +69,7 @@ for (const d of [CFG.dataDir, SESSIONS_DIR, MEDIA_DIR, CAMPAIGNS_DIR]) fs.mkdirS
 const logger = pino({ level: 'silent' });
 const DEFAULT_DELAY = 15;
 const DEFAULT_MEDIA_DELAY = 2;
-const ENGINE_VERSION = 22; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
+const ENGINE_VERSION = 23; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
 const STARTED_AT = Date.now(); // لحساب مدة تشغيل المحرك (نكشف فيها إعادة التشغيل المتكررة)
 const MAX_BODY = 60 * 1024 * 1024; // وسائط الحملات تجي base64 بجسم الطلب
 
@@ -411,12 +411,25 @@ async function handleIncoming(id, m) {
 const INBOX_DIR = path.join(CFG.dataDir, 'inbox');
 fs.mkdirSync(INBOX_DIR, { recursive: true });
 const INBOX_MAX_CHATS = 3000, INBOX_MAX_MSGS = 120;
+const INBOX_FILE_MAX = 45 * 1024 * 1024; // حد حجم ملف المحادثات: ملف أضخم (من سحب سجل قديم) يُنحّى حتى ما يكرش المحرك عند قراءته (OOM)
 const inboxes = new Map(); // id -> {chats:{key:{...}}, msgs:{key:[...]}, alias:{lid:pnJid}, names:{jid:name}}
 const inboxFile = (id) => path.join(INBOX_DIR, `${id.replace(/[^a-zA-Z0-9_-]/g, '')}.json`);
 function inboxOf(id) {
   if (!inboxes.has(id)) {
     let d = { chats: {}, msgs: {}, alias: {}, names: {} };
-    try { d = { ...d, ...JSON.parse(fs.readFileSync(inboxFile(id), 'utf8')) }; } catch { /* جديد */ }
+    try {
+      const f = inboxFile(id);
+      let size = 0;
+      try { size = fs.statSync(f).size; } catch { /* ما موجود */ }
+      if (size > INBOX_FILE_MAX) {
+        // ملف محادثات ضخم (غالباً من سحب السجل الكامل القديم) - قراءته تكرّش المحرك بنفاد الذاكرة.
+        // ننحّيه جانباً ونبدأ نظيف، فالرقم يفتح ويتعبّى من جديد مع الاستخدام.
+        try { fs.renameSync(f, f + '.toobig-' + Date.now()); } catch { try { fs.unlinkSync(f); } catch { /* ignore */ } }
+        console.warn(`[محادثات] ملف ${id} ضخم (${Math.round(size / 1048576)}م.ب) - نحّيناه وبدأنا نظيف`);
+      } else if (size) {
+        d = { ...d, ...JSON.parse(fs.readFileSync(f, 'utf8')) };
+      }
+    } catch { /* جديد أو تالف */ }
     try { dedupInbox(d); } catch { /* ignore */ }
     inboxes.set(id, d);
   }
@@ -424,6 +437,7 @@ function inboxOf(id) {
 }
 const inboxDirty = new Set();
 function inboxTouch(id) { inboxDirty.add(id); }
+const jsonSafe = (k, v) => (typeof v === 'bigint' ? Number(v) : v);
 setInterval(() => {
   for (const id of inboxDirty) {
     const d = inboxes.get(id);
@@ -431,9 +445,22 @@ setInterval(() => {
     // نحدد الحجم: أقدم المحادثات تنحذف لو تجاوزنا الحد
     const keys = Object.keys(d.chats);
     if (keys.length > INBOX_MAX_CHATS) {
-      keys.sort((a, b) => (d.chats[b].ts || 0) - (d.chats[a].ts || 0)).slice(INBOX_MAX_CHATS).forEach((k) => { delete d.chats[k]; delete d.msgs[k]; });
+      keys.sort((a, b) => (Number(d.chats[b].ts) || 0) - (Number(d.chats[a].ts) || 0)).slice(INBOX_MAX_CHATS).forEach((k) => { delete d.chats[k]; delete d.msgs[k]; });
     }
-    try { fs.writeFileSync(inboxFile(id) + '.tmp', JSON.stringify(d)); fs.renameSync(inboxFile(id) + '.tmp', inboxFile(id)); } catch (e) { console.error('[محادثات] حفظ:', e.message); }
+    try {
+      let out = JSON.stringify(d, jsonSafe);
+      // حماية من تضخّم الملف (يكرّش المحرك عند القراءة): نشيل محتوى الوسائط الخام ثم نقلّل المحادثات
+      if (out.length > INBOX_FILE_MAX) {
+        for (const k in d.msgs) for (const msg of d.msgs[k]) { delete msg.raw; delete msg.thumb; }
+        out = JSON.stringify(d, jsonSafe);
+      }
+      while (out.length > INBOX_FILE_MAX && Object.keys(d.chats).length > 50) {
+        Object.keys(d.chats).sort((a, b) => (Number(d.chats[a].ts) || 0) - (Number(d.chats[b].ts) || 0))
+          .slice(0, 200).forEach((k) => { delete d.chats[k]; delete d.msgs[k]; });
+        out = JSON.stringify(d, jsonSafe);
+      }
+      fs.writeFileSync(inboxFile(id) + '.tmp', out); fs.renameSync(inboxFile(id) + '.tmp', inboxFile(id));
+    } catch (e) { console.error('[محادثات] حفظ:', e.message); }
   }
   inboxDirty.clear();
 }, 3000);
@@ -1136,8 +1163,20 @@ function send(res, status, body, headers = {}) {
     res.end(body);
     return;
   }
+  // نحوّل لنص قبل إرسال الترويسة: لو فشل التحويل (BigInt/حلقة...) نرجّع خطأ نظيف بدل قطع الاتصال
+  let text = '';
+  if (body !== undefined) {
+    try {
+      // نعالج BigInt (قيم توقيت من واتساب قد تكون bigint) حتى ما يفشل التحويل ويقطع الرد
+      text = JSON.stringify(body, (k, v) => (typeof v === 'bigint' ? Number(v) : v));
+    } catch (e) {
+      console.error('[send] فشل تحويل الرد:', e.message);
+      status = 500;
+      text = JSON.stringify({ ok: false, error: 'engine_serialize_error' });
+    }
+  }
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...headers });
-  res.end(body === undefined ? '' : JSON.stringify(body));
+  res.end(text);
 }
 
 function readBody(req) {
@@ -1344,7 +1383,10 @@ const routes = [
   ['GET', /^\/accounts\/([\w-]+)\/inbox$/, async (m) => {
     if (!registry[m[1]]) return [404, { ok: false, error: 'حساب غير موجود' }];
     const d = inboxOf(m[1]);
-    const chats = Object.values(d.chats).filter((c) => c.ts || c.last).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 1500).map((c) => inboxPublicChat(d, c));
+    const chats = [];
+    for (const c of Object.values(d.chats).filter((c) => c.ts || c.last).sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0)).slice(0, 1500)) {
+      try { chats.push(inboxPublicChat(d, c)); } catch { /* نتجاوز أي محادثة تالفة بدل ما نفشل الكل */ }
+    }
     return [200, { ok: true, connected: Boolean(isConnected(m[1])), chats }];
   }],
   ['GET', /^\/accounts\/([\w-]+)\/inbox\/chat$/, async (m, _b, q) => {
