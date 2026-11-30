@@ -3,3 +3,5 @@ data/
 config.json
 engine.pid
 engine.log
+engine-errors.log
+*.toobig-*
