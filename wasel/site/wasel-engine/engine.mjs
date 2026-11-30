@@ -69,8 +69,23 @@ for (const d of [CFG.dataDir, SESSIONS_DIR, MEDIA_DIR, CAMPAIGNS_DIR]) fs.mkdirS
 const logger = pino({ level: 'silent' });
 const DEFAULT_DELAY = 15;
 const DEFAULT_MEDIA_DELAY = 2;
-const ENGINE_VERSION = 23; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
+const ENGINE_VERSION = 24; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
 const STARTED_AT = Date.now(); // لحساب مدة تشغيل المحرك (نكشف فيها إعادة التشغيل المتكررة)
+// سجل آخر الأخطاء بالذاكرة + ملف، حتى يظهر سبب أي مشكلة بالفحص (حتى لو المحرك أعاد التشغيل)
+const recentErrors = [];
+const ERR_LOG_FILE = path.join(__dirname, 'engine-errors.log');
+function logErr(...args) {
+  try {
+    const line = new Date().toISOString() + ' ' + args.map((a) => (a && (a.stack || a.message)) || String(a)).join(' ');
+    recentErrors.push(line.slice(0, 400));
+    if (recentErrors.length > 25) recentErrors.shift();
+    fs.appendFile(ERR_LOG_FILE, line.slice(0, 1000) + '\n', () => {});
+  } catch { /* ignore */ }
+}
+const _origConsoleError = console.error.bind(console);
+console.error = (...a) => { logErr(...a); _origConsoleError(...a); };
+const _origConsoleWarn = console.warn.bind(console);
+console.warn = (...a) => { logErr(...a); _origConsoleWarn(...a); };
 const MAX_BODY = 60 * 1024 * 1024; // وسائط الحملات تجي base64 بجسم الطلب
 
 const now = () => new Date();
@@ -1378,6 +1393,8 @@ const routes = [
       syncing: Boolean(r?.syncing), hist_total: r?.histTotal || 0,
       last_history_sec: r?.lastHistoryAt ? Math.round((Date.now() - r.lastHistoryAt) / 1000) : null,
       chats: d ? Object.keys(d.chats).length : 0, msgs,
+      heap_mb: Math.round(mem.heapUsed / 1048576), accounts_live: runtime.size, inboxes_loaded: inboxes.size,
+      recent_errors: recentErrors.slice(-10),
     }];
   }],
   ['GET', /^\/accounts\/([\w-]+)\/inbox$/, async (m) => {

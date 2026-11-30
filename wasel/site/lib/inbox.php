@@ -103,9 +103,8 @@ function inbox_diag_cause(array $diag, array $ib, int $ibSt, int $ms, array $hea
                 'ارفع ملفات المحرك الجديدة (خصوصاً wasel-engine/engine.mjs) ثم اضغط Restart من Setup Node.js App.'];
         }
         if ($hup > 0 && $hup < 90) {
-            $full = !empty($health['full_history']);
-            return ["المحرك يعيد التشغيل بشكل متكرر (يشتغل من {$hup} ثانية فقط" . ($hmem ? "، الذاكرة {$hmem} م.ب" : '') . ')',
-                ($hmem > 450 ? 'ضغط ذاكرة بسبب سحب كل السجل. ' : '') . ($full ? 'عطّل «سحب كل السجل»: بملف wasel-engine/config.json أضف "SYNC_FULL_HISTORY": "false" ثم Restart. ' : '') . 'أو ارفع RAM الاستضافة.'];
+            return ["المحرك شغّال بس يشتغل من {$hup} ثانية فقط" . ($hmem ? " (الذاكرة {$hmem} م.ب)" : ''),
+                'إمّا رسترته للتو (طبيعي - انتظر دقيقة وجرّب)، أو يكرش ويعيد التشغيل. لو تتكرر الرسالة كل ما تفتح الرقم فهو يكرش - شوف «آخر أخطاء المحرك» تحت، أو ملف wasel-engine/engine-errors.log، وابعثهن للدعم.'];
         }
         return ['المحرك يرد على الصحة بس مو على هذا الرقم - غالباً مشغول لحظة',
             'جرّب بعد دقيقة. لو استمر، افتح install.php وتأكد المحرك «شغّال» ونسخته حديثة.'];
@@ -183,6 +182,8 @@ function inbox_routes(): array
                 'engine_up' => !empty($health['ok']), 'engine_version' => $health['version'] ?? null,
                 'engine_uptime' => $health['uptime_sec'] ?? null, 'engine_mem' => $health['mem_mb'] ?? null,
                 'in_engine' => $inEngine, 'engine_status' => $engineStatus,
+                'recent_errors' => is_array($diag['recent_errors'] ?? null) ? array_slice($diag['recent_errors'], -8) : [],
+                'engine_heap' => $diag['heap_mb'] ?? null,
                 'inbox_ok' => !empty($ib['ok']), 'inbox_status' => $ibSt, 'inbox_ms' => $ms,
                 'inbox_error' => $ib['error'] ?? null, 'inbox_chats' => isset($ib['chats']) ? count($ib['chats']) : 0,
                 'has_cache' => (bool)$cache, 'cache_chats' => $cache ? count($cache['data']['chats'] ?? []) : 0,

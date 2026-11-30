@@ -1,5 +1,5 @@
 <?php
-const REQUIRED_ENGINE_VERSION = 23;
+const REQUIRED_ENGINE_VERSION = 24;
 /**
  * الاتصال بمحرك واتساب (تطبيق Node.js). كل الطلبات تحمل المفتاح السري ENGINE_SECRET.
  */

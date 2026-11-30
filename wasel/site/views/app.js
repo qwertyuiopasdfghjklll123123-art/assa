@@ -639,6 +639,8 @@ async function ibDiag(acc) {
         <div style="margin-top:8px;color:var(--text2);line-height:1.8"><i class="fa-solid fa-lightbulb" style="color:var(--orange,#f59e0b)"></i> ${esc(r.fix)}</div></div>
       ${brokenSession ? `<button class="btn btn-wa btn-block" style="margin-top:12px" onclick="go('accounts')"><i class="fa-brands fa-whatsapp"></i> أعد ربط الرقم (امسح QR)</button>` : ''}
       <div style="margin-top:12px">${rows.map(([k, v]) => `<div class="kv"><span>${k}</span><b style="text-align:left;direction:ltr">${v}</b></div>`).join('')}</div>
+      ${(r.recent_errors || []).length ? `<div style="margin-top:12px"><div class="row-sub" style="color:var(--text3);font-size:12px;margin-bottom:4px">آخر أخطاء المحرك (للدعم الفني)</div>
+        <div style="background:#0f2a33;color:#d5f5f8;border-radius:10px;padding:10px;font-size:11px;direction:ltr;text-align:left;max-height:150px;overflow:auto;line-height:1.6">${r.recent_errors.map(e => esc(e)).join('<br>')}</div></div>` : ''}
       <div class="input-row" style="margin-top:14px;gap:8px">
         <button class="btn btn-soft" style="flex:1" onclick="IB.diagMode=false;go('inbox',{acc:'${esc(acc)}'},false)"><i class="fa-solid fa-rotate"></i> أعد المحاولة</button>
         <button class="btn btn-soft" style="flex:1" onclick="go('accounts')"><i class="fa-brands fa-whatsapp"></i> أرقامي</button>
