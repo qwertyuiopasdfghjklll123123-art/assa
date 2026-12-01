@@ -25,3 +25,18 @@ node server.mjs                               # http://localhost:8787
 - `ai.mjs`: كتابة السيناريو بـ Claude (`claude-opus-5-5`) بمخرجات JSON منظّمة، مع تحويل تلقائي لنموذج بديل إذا رُفض الطلب، وقالب احتياطي بدون مفتاح
 - `public/index.html`: واجهة الاستوديو
 - `public/engine.js` + `public/player.html`: محرك الأنميشن (كل إطار دالة للزمن `seek(t)`) يُستخدم للمعاينة وللرسم
+
+## كتابة السيناريو بـ PHP (DeepSeek أو NVIDIA)
+ملف `php/script.php` بديل لـ `/api/script` يشتغل على أي استضافة PHP (مثل Hostinger) ويرجّع JSON بنفس شكل السيناريو.
+
+1. ارفع مجلد `php/` لاستضافتك (مثلاً `https://your-domain.com/studio/`).
+2. ضع المفتاح كمتغير بيئة على السيرفر (أفضل) أو داخل `config.php` على السيرفر فقط — لا ترفعه لـ git:
+   - DeepSeek: `AI_PROVIDER=deepseek` و `DEEPSEEK_API_KEY=...` (النموذج الافتراضي `deepseek-chat`)
+   - NVIDIA: `AI_PROVIDER=nvidia` و `NVIDIA_API_KEY=...` (النموذج الافتراضي `meta/llama-3.3-70b-instruct`، غيّره بـ `NVIDIA_MODEL`)
+3. في `public/config.js` غيّر `scriptApi` إلى رابط الملف: `https://your-domain.com/studio/script.php`
+4. (اختياري) `STUDIO_ALLOW_ORIGIN=https://رابط-الاستوديو` حتى لا يستخدم الملف موقع غيرك.
+
+الطلب: `POST {"description": "...", "seconds": 20, "language": "ar", "provider": "deepseek|nvidia"}`
+الرد: `{"source": "ai"|"template", "provider": "...", "note"?: "...", "script": {"brand", "style", "colors", "scenes": [...]}}`
+
+يتحقق من الـ JSON ويصلّحه (يحذف المشاهد غير الصالحة، يصحّح الألوان، يقص النصوص الطويلة)، وإذا ما في مفتاح أو فشل الاتصال يرجّع قالباً جاهزاً بدل الخطأ. فيه حد 20 طلب بالساعة لكل IP لحماية مفتاحك.

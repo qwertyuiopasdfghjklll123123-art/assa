@@ -68,6 +68,7 @@ video{width:100%;border-radius:14px;margin-top:12px;background:#000}
       <div class="row" style="margin-top:10px;align-items:end">
         <div><label>مدة الفيديو</label><select id="secs"><option>15</option><option selected>20</option><option>30</option><option>45</option></select></div>
         <div><label>اللغة</label><select id="lang"><option value="ar">العربية</option><option value="en">English</option></select></div>
+        <div><label>الذكاء الاصطناعي</label><select id="prov"><option value="">الافتراضي</option><option value="deepseek">DeepSeek</option><option value="nvidia">NVIDIA</option></select></div>
         <div style="flex:2"><button class="pri" id="gen" style="width:100%">✨ اكتب السيناريو بالذكاء الاصطناعي</button></div>
       </div>
       <div class="note" id="genNote"></div>
@@ -120,8 +121,10 @@ video{width:100%;border-radius:14px;margin-top:12px;background:#000}
   </aside>
 </main>
 
+<script src="config.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
+const SCRIPT_API = (window.STUDIO_CONFIG && window.STUDIO_CONFIG.scriptApi) || '/api/script';
 const STYLES = { glass: ['زجاجي', 'linear-gradient(135deg,#0A0A0A,#2a1a10 60%,#0b2a35)'], keynote: ['أبيض أنيق', 'linear-gradient(160deg,#FDFDFB,#DBEEFD)'],
   neon: ['نيون داكن', 'linear-gradient(160deg,#050607,#0b2f38)'], ink: ['حبر وورق', 'radial-gradient(circle at 50% 55%,#e3242b 30%,#f3e9d4 31%)'] };
 const SIZES = { reel: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
@@ -295,7 +298,7 @@ $('copyVo').onclick = () => navigator.clipboard && navigator.clipboard.writeText
 $('gen').onclick = async () => {
   const btn = $('gen'); btn.disabled = true; btn.textContent = '⏳ جاري الكتابة…'; $('genNote').style.display = 'none';
   try {
-    const r = await api('/api/script', { description: $('desc').value, seconds: Number($('secs').value), language: $('lang').value });
+    const r = await api(SCRIPT_API, { description: $('desc').value, seconds: Number($('secs').value), language: $('lang').value, provider: $('prov').value || undefined });
     const s = r.script;
     P.brand.name = s.brand.name; P.brand.tagline = s.brand.tagline;
     if (s.style) P.style = s.style;
@@ -304,6 +307,7 @@ $('gen').onclick = async () => {
     P.scenes = s.scenes.map((x) => ({ ...x, image: null, dur: 3 }));
     renderAll(); autoTime();
     if (r.note) { $('genNote').textContent = r.note; $('genNote').style.display = 'block'; }
+    else if (r.provider) { $('genNote').textContent = `✓ كُتب بواسطة ${r.provider === 'nvidia' ? 'NVIDIA' : 'DeepSeek'}`; $('genNote').style.display = 'block'; }
   } catch (e) { $('genNote').textContent = e.message; $('genNote').style.display = 'block'; }
   btn.disabled = false; btn.textContent = '✨ اكتب السيناريو بالذكاء الاصطناعي';
 };
