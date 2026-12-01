@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>استوديو الفيديو بالذكاء الاصطناعي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0d10;--panel:#13161b;--line:#232830;--txt:#eef2f5;--sub:#98a3ad;--acc:#FF8A1F;--acc2:#38BDF8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:'IBM Plex Sans Arabic',sans-serif;font-size:15px;line-height:1.6}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(11,13,16,.92);backdrop-filter:blur(10px);z-index:5}
+header h1{font-size:20px;display:flex;gap:10px;align-items:center}
+header h1 i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:inline-flex;align-items:center;justify-content:center;font-style:normal}
+header small{color:var(--sub)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:24px;padding:24px 28px;max-width:1400px;margin:0 auto}
+@media (max-width:980px){main{grid-template-columns:1fr}.prev{position:static!important}}
+section.p{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px}
+section.p h2{font-size:17px;margin-bottom:14px;display:flex;gap:10px;align-items:center}
+section.p h2 b{width:26px;height:26px;border-radius:50%;background:#1d232b;color:var(--acc);font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+label{display:block;font-size:13px;color:var(--sub);margin:10px 0 6px}
+input[type=text],input[type=number],textarea,select{width:100%;background:#0e1115;border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:10px 12px;font:inherit}
+textarea{resize:vertical;min-height:84px}
+input:focus,textarea:focus,select:focus{outline:2px solid color-mix(in srgb,var(--acc) 60%,transparent);border-color:transparent}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 18px;font-weight:600;background:#1d232b;color:var(--txt)}
+button:hover{filter:brightness(1.15)}
+button.pri{background:linear-gradient(135deg,var(--acc),#e8620c);color:#fff}
+button.sm{padding:6px 12px;font-size:13px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.styles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:640px){.styles{grid-template-columns:1fr 1fr}}
+.sty{border:2px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;text-align:center;font-weight:600;background:#0e1115}
+.sty.on{border-color:var(--acc)}
+.sty .sw{height:64px;border-radius:10px;margin-bottom:8px}
+.seg{display:flex;background:#0e1115;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;background:transparent;padding:8px}.seg button.on{background:#1d232b;color:var(--acc)}
+.scene{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:#0f1216}
+.scene .hd{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.scene .hd select{width:auto;flex:1}
+.hint{font-size:12.5px;color:var(--sub);margin-top:6px}
+.note{padding:10px 14px;border-radius:12px;background:#1a1f26;color:#ffd7a8;font-size:13.5px;margin-top:10px;display:none}
+.prev{position:sticky;top:84px;align-self:start}
+.screen{background:#000;border-radius:18px;overflow:hidden;position:relative;margin:0 auto;border:1px solid var(--line);direction:ltr}
+.screen iframe{border:0;position:absolute;top:0;left:0;transform-origin:0 0}
+.ctrl{display:flex;gap:10px;align-items:center;margin-top:12px;direction:ltr}
+.ctrl input[type=range]{flex:1;accent-color:var(--acc)}
+.ctrl span{font-variant-numeric:tabular-nums;color:var(--sub);font-size:13px;min-width:92px;text-align:center}
+.bar{height:10px;border-radius:6px;background:#1d232b;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s}
+video{width:100%;border-radius:14px;margin-top:12px;background:#000}
+.file{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.file img{width:48px;height:48px;border-radius:12px;object-fit:cover;border:1px solid var(--line)}
+.vo{white-space:pre-wrap;background:#0e1115;border:1px dashed var(--line);border-radius:12px;padding:12px;font-size:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1><i>🎬</i>استوديو الفيديو بالذكاء الاصطناعي</h1>
+  <small>اكتب فكرتك ← اختر الستايل ← ارفع صوتك ← حمّل الفيديو</small>
+</header>
+<main>
+  <div>
+    <section class="p"><h2><b>1</b>✨ اكتب فكرتك والذكاء الاصطناعي يكتب السيناريو</h2>
+      <textarea id="desc" placeholder="مثال: تطبيق صار لبيع استضافات VPS و cPanel في العراق، يدعم الدفع بباينانس وآسياسيل وسوبر كي، فيه مساعد ذكي، الباقات تبدأ من 7,485 د.ع شهرياً، الموقع sarvps.store"></textarea>
+      <div class="row" style="margin-top:10px;align-items:end">
+        <div><label>مدة الفيديو</label><select id="secs"><option>15</option><option selected>20</option><option>30</option><option>45</option></select></div>
+        <div><label>اللغة</label><select id="lang"><option value="ar">العربية</option><option value="en">English</option></select></div>
+        <div style="flex:2"><button class="pri" id="gen" style="width:100%">✨ اكتب السيناريو بالذكاء الاصطناعي</button></div>
+      </div>
+      <div class="note" id="genNote"></div>
+    </section>
+
+    <section class="p"><h2><b>2</b>🎨 الستايل والمقاس</h2>
+      <div class="styles" id="styles"></div>
+      <label>المقاس</label>
+      <div class="seg" id="formats"><button data-f="reel">ريلز / ستوري 9:16</button><button data-f="square">مربع 1:1</button><button data-f="wide">يوتيوب 16:9</button></div>
+      <div class="row">
+        <div><label>اللون الأساسي</label><input type="color" id="c1" style="width:100%;height:42px;border-radius:12px;border:1px solid var(--line);background:#0e1115"></div>
+        <div><label>اللون الثاني</label><input type="color" id="c2" style="width:100%;height:42px;border-radius:12px;border:1px solid var(--line);background:#0e1115"></div>
+        <div><label>الجودة</label><select id="fps"><option value="30">30 إطار (أسرع)</option><option value="60">60 إطار (أنعم)</option></select></div>
+      </div>
+    </section>
+
+    <section class="p"><h2><b>3</b>🏷️ العلامة التجارية</h2>
+      <div class="row"><div><label>الاسم</label><input type="text" id="bname"></div><div><label>الشعار النصي</label><input type="text" id="btag"></div></div>
+      <label>اللوغو (اختياري)</label>
+      <div class="file"><img id="logoImg" alt="" style="display:none"><button class="sm" id="logoBtn">رفع لوغو</button><button class="sm" id="logoDel">حذف</button><input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" hidden></div>
+    </section>
+
+    <section class="p"><h2><b>4</b>🎬 المشاهد</h2>
+      <div id="scenes"></div>
+      <div class="row"><button id="addScene">+ إضافة مشهد</button><button id="autoTime">⏱️ توزيع الأوقات تلقائياً</button></div>
+      <div class="hint">العناصر: كل سطر عنصر، مثل: ⚡ تفعيل فوري</div>
+    </section>
+
+    <section class="p"><h2><b>5</b>🎙️ الصوت (تعليق صوتي أو موسيقى)</h2>
+      <div class="file"><button class="sm" id="audBtn">رفع ملف صوت</button><button class="sm" id="audDel">حذف الصوت</button><span id="audInfo" class="hint"></span><input type="file" id="audFile" accept="audio/*" hidden></div>
+      <div class="row"><div><label>تأخير بداية الصوت (ثانية)</label><input type="number" id="audOff" step="0.1" min="0" value="0.3"></div></div>
+      <div class="hint">عند رفع تعليق صوتي، نكتشف الوقفات بين الجمل ونضبط أوقات المشاهد عليها تلقائياً.</div>
+      <label>نص التعليق الصوتي (سجّله أو ولّده بأي أداة صوت، ثم ارفعه)</label>
+      <div class="vo" id="vo"></div>
+      <button class="sm" id="copyVo" style="margin-top:8px">نسخ النص</button>
+    </section>
+  </div>
+
+  <aside class="prev">
+    <section class="p"><h2>👁️ معاينة مباشرة</h2>
+      <div class="screen" id="screen"><iframe id="player" src="player.html" title="preview"></iframe></div>
+      <div class="ctrl"><button class="sm" id="play">▶</button><input type="range" id="scrub" min="0" max="1000" value="0"><span id="time">0.0 / 0.0</span></div>
+    </section>
+    <section class="p"><h2>🎥 إنشاء الفيديو</h2>
+      <button class="pri" id="render" style="width:100%">إنشاء الفيديو MP4</button>
+      <div class="bar"><i id="prog"></i></div>
+      <div class="hint" id="rstat">جاهز</div>
+      <div id="result"></div>
+    </section>
+  </aside>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const STYLES = { glass: ['زجاجي', 'linear-gradient(135deg,#0A0A0A,#2a1a10 60%,#0b2a35)'], keynote: ['أبيض أنيق', 'linear-gradient(160deg,#FDFDFB,#DBEEFD)'],
+  neon: ['نيون داكن', 'linear-gradient(160deg,#050607,#0b2f38)'], ink: ['حبر وورق', 'radial-gradient(circle at 50% 55%,#e3242b 30%,#f3e9d4 31%)'] };
+const SIZES = { reel: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
+const TYPES = { intro: 'مقدمة', features: 'مميزات', offer: 'عرض / سعر', steps: 'خطوات', cta: 'تواصل (ختام)' };
+
+const DEFAULT = {
+  format: 'reel', style: 'glass', fps: 30, colors: { primary: '#FF8A1F', secondary: '#38BDF8' },
+  brand: { name: 'صار', tagline: 'استضافة سريعة وآمنة', logo: null },
+  audio: null,
+  scenes: [
+    { type: 'intro', title: 'صار', subtitle: 'استضافة سريعة وآمنة', items: [{ icon: '⚡', text: 'تفعيل فوري' }, { icon: '🛡️', text: 'حماية' }], dur: 3, voiceover: 'صار، استضافة سريعة وآمنة.' },
+    { type: 'features', title: 'شنو تستفاد؟', subtitle: 'سيرفرات VPS ولوحة cPanel', items: [{ icon: '📱', text: 'تطبيقات' }, { icon: '🤖', text: 'بوتات' }, { icon: '🌐', text: 'مواقع' }, { icon: '🎮', text: 'سيرفرات ألعاب' }], dur: 4, voiceover: 'شغّل تطبيقاتك وبوتاتك ومواقعك على سيرفر خاص بيك.' },
+    { type: 'steps', title: 'كيف تبدأ؟', subtitle: '', items: [{ icon: '', text: 'سجّل دخولك' }, { icon: '', text: 'اختار باقتك' }, { icon: '', text: 'ادفع بسهولة' }], dur: 4, voiceover: 'سجّل دخولك، اختار باقتك، وادفع بسهولة.' },
+    { type: 'offer', title: 'الباقات تبدأ من', subtitle: 'باقة شهرية', items: [{ icon: '🚀', text: '' }], price: '7,485 د.ع', badge: 'شهرياً', dur: 4, voiceover: 'الباقات تبدأ من سبعة آلاف وأربعمية دينار.' },
+    { type: 'cta', title: 'ابدأ الآن', subtitle: 'زور موقعنا', button: 'ابدأ الآن ←', link: 'sarvps.store', dur: 5, voiceover: 'ابدأ الآن من موقعنا.' },
+  ],
+};
+let P;
+try { P = JSON.parse(localStorage.getItem('studio-project')) || null; } catch { P = null; }
+if (!P || !Array.isArray(P.scenes)) P = structuredClone(DEFAULT);
+
+// ---------- preview wiring ----------
+const frame = $('player');
+let playerReady = false, pushT = 0, dur = 0;
+function fitPreview() {
+  const [W, H] = SIZES[P.format]; const box = $('screen');
+  const maxW = box.parentElement.clientWidth, maxH = Math.min(window.innerHeight * 0.62, 720);
+  const k = Math.min(maxW / W, maxH / H);
+  box.style.width = W * k + 'px'; box.style.height = H * k + 'px';
+  frame.style.width = W + 'px'; frame.style.height = H + 'px'; frame.style.transform = `scale(${k})`;
+}
+function push() {
+  clearTimeout(pushT);
+  pushT = setTimeout(() => {
+    try { localStorage.setItem('studio-project', JSON.stringify(P)); } catch {}
+    if (playerReady) frame.contentWindow.postMessage({ type: 'config', config: P }, location.origin);
+  }, 120);
+}
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin) return;
+  if (e.data.type === 'player-ready') { playerReady = true; push(); }
+  if (e.data.type === 'time') {
+    dur = e.data.duration; $('time').textContent = `${e.data.t.toFixed(1)} / ${dur.toFixed(1)}`;
+    $('scrub').value = dur ? Math.round((e.data.t / dur) * 1000) : 0; $('play').textContent = e.data.playing ? '⏸' : '▶';
+  }
+});
+$('play').onclick = () => frame.contentWindow.postMessage({ type: $('play').textContent === '⏸' ? 'pause' : 'play' }, location.origin);
+$('scrub').oninput = () => frame.contentWindow.postMessage({ type: 'seek', t: ($('scrub').value / 1000) * dur }, location.origin);
+window.addEventListener('resize', fitPreview);
+
+// ---------- helpers ----------
+const api = async (url, body) => {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || 'خطأ'); return j;
+};
+const readData = (file) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(file); });
+async function upload(file) { if (file.size > 40e6) throw new Error('الملف أكبر من 40MB'); return api('/api/upload', { data: await readData(file) }); }
+const itemsToText = (items) => (items || []).map((it) => `${it.icon || ''} ${it.text || ''}`.trim()).join('\n');
+const textToItems = (txt) => txt.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+  const m = l.match(/^(\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*)\s*(.*)$/u);
+  return m ? { icon: m[1], text: m[2] } : { icon: '', text: l };
+});
+
+// ---------- auto timing (optionally snapped to pauses in the uploaded voice) ----------
+function autoTime() {
+  const n = P.scenes.length; if (!n) return;
+  const w = P.scenes.map((s) => Math.max(8, `${s.title || ''}${s.subtitle || ''}${s.voiceover || ''}${itemsToText(s.items)}`.length));
+  const sum = w.reduce((a, b) => a + b, 0);
+  const off = P.audio ? Number(P.audio.offset) || 0 : 0;
+  const T = P.audio ? P.audio.duration + off + 0.8 : Number($('secs').value);
+  const cands = P.audio ? (P.audio.silences || []).map(([a, b]) => off + (a + b) / 2) : [];
+  const bounds = []; let acc = 0, prev = 0;
+  for (let i = 0; i < n - 1; i++) {
+    acc += w[i]; let b = (T * acc) / sum;
+    const near = cands.filter((c) => Math.abs(c - b) < 1.6 && c > prev + 1.2).sort((x, y) => Math.abs(x - b) - Math.abs(y - b))[0];
+    if (near !== undefined) b = near;
+    b = Math.max(b, prev + 1.2); bounds.push(b); prev = b;
+  }
+  const edges = [0, ...bounds, Math.max(T, prev + 1.5)];
+  P.scenes.forEach((s, i) => { s.dur = +(edges[i + 1] - edges[i]).toFixed(2); });
+  renderScenes(); push();
+}
+
+// ---------- editor ----------
+function renderStyles() {
+  const box = $('styles'); box.textContent = '';
+  for (const [k, [label, sw]] of Object.entries(STYLES)) {
+    const d = document.createElement('div'); d.className = 'sty' + (P.style === k ? ' on' : '');
+    const s = document.createElement('div'); s.className = 'sw'; s.style.background = sw; d.appendChild(s);
+    d.appendChild(document.createTextNode(label));
+    d.onclick = () => { P.style = k; renderStyles(); push(); };
+    box.appendChild(d);
+  }
+  document.querySelectorAll('#formats button').forEach((b) => { b.classList.toggle('on', b.dataset.f === P.format); b.onclick = () => { P.format = b.dataset.f; renderStyles(); fitPreview(); push(); }; });
+}
+function field(parent, label, value, onInput, type = 'text') {
+  const l = document.createElement('label'); l.textContent = label; parent.appendChild(l);
+  const el = type === 'area' ? document.createElement('textarea') : document.createElement('input');
+  if (type !== 'area') el.type = type; if (type === 'number') { el.step = '0.1'; el.min = '1'; }
+  el.value = value ?? ''; el.oninput = () => { onInput(el.value); push(); }; parent.appendChild(el); return el;
+}
+function renderScenes() {
+  const box = $('scenes'); box.textContent = '';
+  P.scenes.forEach((s, i) => {
+    const c = document.createElement('div'); c.className = 'scene';
+    const hd = document.createElement('div'); hd.className = 'hd';
+    const num = document.createElement('b'); num.textContent = `#${i + 1}`; hd.appendChild(num);
+    const sel = document.createElement('select');
+    for (const [k, v] of Object.entries(TYPES)) { const o = document.createElement('option'); o.value = k; o.textContent = v; sel.appendChild(o); }
+    sel.value = s.type; sel.onchange = () => { s.type = sel.value; renderScenes(); push(); }; hd.appendChild(sel);
+    [['▲', () => i > 0 && P.scenes.splice(i - 1, 0, P.scenes.splice(i, 1)[0])], ['▼', () => i < P.scenes.length - 1 && P.scenes.splice(i + 1, 0, P.scenes.splice(i, 1)[0])], ['🗑', () => P.scenes.splice(i, 1)]]
+      .forEach(([t, fn]) => { const b = document.createElement('button'); b.className = 'sm'; b.textContent = t; b.onclick = () => { fn(); renderScenes(); push(); }; hd.appendChild(b); });
+    c.appendChild(hd);
+    const r1 = document.createElement('div'); r1.className = 'row'; c.appendChild(r1);
+    const a = document.createElement('div'), b = document.createElement('div'), d = document.createElement('div'); d.style.maxWidth = '110px'; r1.append(a, b, d);
+    field(a, 'العنوان', s.title, (v) => (s.title = v));
+    field(b, 'النص الفرعي', s.subtitle, (v) => (s.subtitle = v));
+    field(d, 'المدة (ث)', s.dur, (v) => (s.dur = Number(v) || 3), 'number');
+    if (s.type !== 'cta') field(c, 'العناصر (سطر لكل عنصر)', itemsToText(s.items), (v) => (s.items = textToItems(v)), 'area');
+    if (s.type === 'offer') {
+      const r = document.createElement('div'); r.className = 'row'; c.appendChild(r); const x = document.createElement('div'), y = document.createElement('div'); r.append(x, y);
+      field(x, 'السعر', s.price, (v) => (s.price = v)); field(y, 'شارة (مثل: خصم 50%)', s.badge, (v) => (s.badge = v));
+      const f = document.createElement('div'); f.className = 'file'; f.style.marginTop = '10px';
+      const img = document.createElement('img'); if (s.image) img.src = s.image; else img.style.display = 'none';
+      const up = document.createElement('button'); up.className = 'sm'; up.textContent = 'رفع صورة للمنتج';
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/webp'; inp.hidden = true;
+      up.onclick = () => inp.click();
+      inp.onchange = async () => { try { const r2 = await upload(inp.files[0]); s.image = r2.url; renderScenes(); push(); } catch (e) { alert(e.message); } };
+      f.append(img, up, inp); c.appendChild(f);
+    }
+    if (s.type === 'cta') {
+      const r = document.createElement('div'); r.className = 'row'; c.appendChild(r); const x = document.createElement('div'), y = document.createElement('div'); r.append(x, y);
+      field(x, 'نص الزر', s.button, (v) => (s.button = v)); field(y, 'الرابط / الحساب', s.link, (v) => (s.link = v));
+    }
+    field(c, 'التعليق الصوتي لهذا المشهد', s.voiceover, (v) => { s.voiceover = v; renderVo(); });
+    box.appendChild(c);
+  });
+  renderVo();
+}
+function renderVo() { $('vo').textContent = P.scenes.map((s) => s.voiceover).filter(Boolean).join('\n') || '—'; }
+function renderAll() {
+  renderStyles(); renderScenes();
+  $('c1').value = P.colors.primary; $('c2').value = P.colors.secondary; $('fps').value = String(P.fps || 30);
+  $('bname').value = P.brand.name || ''; $('btag').value = P.brand.tagline || '';
+  if (P.brand.logo) { $('logoImg').src = P.brand.logo; $('logoImg').style.display = ''; } else $('logoImg').style.display = 'none';
+  $('audInfo').textContent = P.audio ? `✓ ${P.audio.duration.toFixed(1)} ثانية · ${(P.audio.silences || []).length} وقفة` : 'لا يوجد صوت';
+  $('audOff').value = P.audio ? P.audio.offset : 0.3;
+  fitPreview(); push();
+}
+$('c1').oninput = () => { P.colors.primary = $('c1').value; push(); };
+$('c2').oninput = () => { P.colors.secondary = $('c2').value; push(); };
+$('fps').onchange = () => { P.fps = Number($('fps').value); push(); };
+$('bname').oninput = () => { P.brand.name = $('bname').value; push(); };
+$('btag').oninput = () => { P.brand.tagline = $('btag').value; push(); };
+$('logoBtn').onclick = () => $('logoFile').click();
+$('logoFile').onchange = async () => { try { const r = await upload($('logoFile').files[0]); P.brand.logo = r.url; renderAll(); } catch (e) { alert(e.message); } };
+$('logoDel').onclick = () => { P.brand.logo = null; renderAll(); };
+$('addScene').onclick = () => { P.scenes.splice(P.scenes.length - 1, 0, { type: 'features', title: 'عنوان جديد', subtitle: '', items: [{ icon: '⭐', text: 'ميزة' }], dur: 3, voiceover: '' }); renderScenes(); push(); };
+$('autoTime').onclick = autoTime;
+$('audBtn').onclick = () => $('audFile').click();
+$('audFile').onchange = async () => {
+  $('audInfo').textContent = 'جاري الرفع والتحليل…';
+  try { const r = await upload($('audFile').files[0]); P.audio = { file: r.file, url: r.url, duration: r.duration, silences: r.silences, offset: Number($('audOff').value) || 0.3 }; renderAll(); autoTime(); }
+  catch (e) { $('audInfo').textContent = e.message; }
+};
+$('audDel').onclick = () => { P.audio = null; renderAll(); };
+$('audOff').oninput = () => { if (P.audio) { P.audio.offset = Number($('audOff').value) || 0; push(); } };
+$('copyVo').onclick = () => navigator.clipboard && navigator.clipboard.writeText($('vo').textContent);
+
+// ---------- AI script ----------
+$('gen').onclick = async () => {
+  const btn = $('gen'); btn.disabled = true; btn.textContent = '⏳ جاري الكتابة…'; $('genNote').style.display = 'none';
+  try {
+    const r = await api('/api/script', { description: $('desc').value, seconds: Number($('secs').value), language: $('lang').value });
+    const s = r.script;
+    P.brand.name = s.brand.name; P.brand.tagline = s.brand.tagline;
+    if (s.style) P.style = s.style;
+    if (s.colors && /^#[0-9a-f]{6}$/i.test(s.colors.primary)) P.colors.primary = s.colors.primary;
+    if (s.colors && /^#[0-9a-f]{6}$/i.test(s.colors.secondary)) P.colors.secondary = s.colors.secondary;
+    P.scenes = s.scenes.map((x) => ({ ...x, image: null, dur: 3 }));
+    renderAll(); autoTime();
+    if (r.note) { $('genNote').textContent = r.note; $('genNote').style.display = 'block'; }
+  } catch (e) { $('genNote').textContent = e.message; $('genNote').style.display = 'block'; }
+  btn.disabled = false; btn.textContent = '✨ اكتب السيناريو بالذكاء الاصطناعي';
+};
+
+// ---------- render ----------
+$('render').onclick = async () => {
+  const btn = $('render'); btn.disabled = true; $('result').textContent = ''; $('prog').style.width = '0';
+  try {
+    const { id } = await api('/api/render', P);
+    for (;;) {
+      await new Promise((r) => setTimeout(r, 1000));
+      const j = await (await fetch(`/api/jobs/${id}`)).json();
+      const pct = j.total ? (j.done / j.total) * 100 : 0;
+      $('prog').style.width = (j.status === 'done' ? 100 : pct * 0.95) + '%';
+      $('rstat').textContent = { queued: 'في الانتظار…', rendering: `جاري الرسم ${Math.round(pct)}%`, encoding: 'جاري تجهيز الفيديو…', done: '✓ تم! الفيديو جاهز', error: 'خطأ: ' + j.error }[j.status] || j.status;
+      if (j.status === 'done') {
+        const v = document.createElement('video'); v.src = j.url; v.controls = true; $('result').appendChild(v);
+        const a = document.createElement('a'); a.href = j.url; a.download = 'video.mp4'; a.textContent = '⬇️ تحميل الفيديو'; a.style.cssText = 'display:inline-block;margin-top:10px;color:#FF8A1F;font-weight:700';
+        $('result').appendChild(a); break;
+      }
+      if (j.status === 'error') break;
+    }
+  } catch (e) { $('rstat').textContent = e.message; }
+  btn.disabled = false;
+};
+
+renderAll();
+</script>
+</body>
+</html>
