@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import http from 'node:http';
+import tls from 'node:tls';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -69,7 +70,7 @@ for (const d of [CFG.dataDir, SESSIONS_DIR, MEDIA_DIR, CAMPAIGNS_DIR]) fs.mkdirS
 const logger = pino({ level: 'silent' });
 const DEFAULT_DELAY = 15;
 const DEFAULT_MEDIA_DELAY = 2;
-const ENGINE_VERSION = 26; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
+const ENGINE_VERSION = 27; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
 const STARTED_AT = Date.now(); // لحساب مدة تشغيل المحرك (نكشف فيها إعادة التشغيل المتكررة)
 // سجل آخر الأخطاء بالذاكرة + ملف، حتى يظهر سبب أي مشكلة بالفحص (حتى لو المحرك أعاد التشغيل)
 const recentErrors = [];
@@ -1265,6 +1266,20 @@ async function deleteAccount(id) {
 
 const routes = [
   ['GET', /^\/health$/, async () => [200, { ok: true, version: ENGINE_VERSION, accounts: Object.keys(registry).length, time: fmt(now()), uptime_sec: Math.round((Date.now() - STARTED_AT) / 1000), mem_mb: Math.round(process.memoryUsage().rss / 1048576), full_history: CFG.syncFullHistory }]],
+  // فحص وصول المحرك لخوادم واتساب (لو فشل = الاستضافة تمنع الاتصال الخارجي)
+  ['GET', /^\/netcheck$/, async () => {
+    const test = (host) => new Promise((resolve) => {
+      const t = Date.now();
+      const sock = tls.connect({ host, port: 443, servername: host, timeout: 7000 }, () => { sock.end(); resolve({ ok: true, ms: Date.now() - t }); });
+      sock.on('error', (e) => resolve({ ok: false, error: e.code || e.message, ms: Date.now() - t }));
+      sock.on('timeout', () => { sock.destroy(); resolve({ ok: false, error: 'timeout', ms: Date.now() - t }); });
+    });
+    const hosts = ['g.whatsapp.net', 'web.whatsapp.com', 'media.whatsapp.net'];
+    const results = {};
+    for (const h of hosts) results[h] = await test(h);
+    const reachable = Object.values(results).some((r) => r.ok);
+    return [200, { ok: true, reachable, hosts: results }];
+  }],
 
   ['GET', /^\/accounts$/, async () => [200, Object.keys(registry).map(accountInfo)]],
 

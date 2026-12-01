@@ -493,6 +493,11 @@ $phpBin = PHP_BINDIR . '/php';
   <div class="card">
     <h2><span class="num">2</span> محرك واتساب (Setup Node.js App)</h2>
     <div class="row"><div>حالة المحرك<small><?= h($emsg) ?></small></div><span class="pill <?= $est ?>"><?= $est === 'ok' ? 'شغّال' : ($est === 'warn' ? 'تنبيه' : 'متوقف') ?></span></div>
+    <?php if ($est === 'ok'): $nc = engine_json('GET', '/netcheck', null, 25); ?>
+      <?php if (isset($nc['reachable'])): $ncHosts = implode('، ', array_map(fn($h, $r) => $h . ': ' . (!empty($r['ok']) ? 'وصل ✓ (' . (int)$r['ms'] . 'ms)' : '✗ ' . ($r['error'] ?? 'فشل')), array_keys($nc['hosts'] ?? []), array_values($nc['hosts'] ?? []))); ?>
+      <div class="row"><div>اتصال المحرك بخوادم واتساب<small><?= h($nc['reachable'] ? 'يوصل واتساب - الباركود المفروض يطلع. لو ما يطلع، غالباً واتساب حظر الـIP مؤقتاً من كثرة المحاولات، انتظر 30-60 دقيقة.' : 'الاستضافة تمنع المحرك من الاتصال بخوادم واتساب (outbound 443 محجوب). كلّم دعم الاستضافة يفتح الاتصال الخارجي للمنافذ 443 و5222، أو جرّب استضافة ثانية.') ?><br><span style="font-size:11px;direction:ltr;display:block"><?= h($ncHosts) ?></span></small></div><span class="pill <?= $nc['reachable'] ? 'ok' : 'bad' ?>"><?= $nc['reachable'] ? 'يوصل' : 'محجوب' ?></span></div>
+      <?php endif; ?>
+    <?php endif; ?>
     <?php if ($est !== 'ok'): ?>
     <p style="margin-top:14px">بلوحة DirectAdmin ابحث عن <b>Setup Node.js App</b> ← <b>Create Application</b> واكتب هذي القيم بالضبط:</p>
     <div class="kv"><b>Node.js version</b>أعلى نسخة موجودة (20 أو أحدث)</div>
