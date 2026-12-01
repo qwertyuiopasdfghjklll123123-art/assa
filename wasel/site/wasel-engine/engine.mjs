@@ -69,7 +69,7 @@ for (const d of [CFG.dataDir, SESSIONS_DIR, MEDIA_DIR, CAMPAIGNS_DIR]) fs.mkdirS
 const logger = pino({ level: 'silent' });
 const DEFAULT_DELAY = 15;
 const DEFAULT_MEDIA_DELAY = 2;
-const ENGINE_VERSION = 25; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
+const ENGINE_VERSION = 26; // ترتفع مع كل تحديث للمحرك - موقع PHP ينبّه لو المحرك المرفوع قديم
 const STARTED_AT = Date.now(); // لحساب مدة تشغيل المحرك (نكشف فيها إعادة التشغيل المتكررة)
 // سجل آخر الأخطاء بالذاكرة + ملف، حتى يظهر سبب أي مشكلة بالفحص (حتى لو المحرك أعاد التشغيل)
 const recentErrors = [];
@@ -1322,9 +1322,14 @@ const routes = [
     if (!registry[id]) return [404, { ok: false, error: 'حساب غير موجود' }];
     const phone = digits(body.phone);
     if (phone.length < 10) return [400, { ok: false, error: 'رقم غير صالح' }];
-    const r = rt(id);
+    let r = rt(id);
     if (r.status === 'connected') return [400, { ok: false, error: 'الحساب متصل أصلاً' }];
-    if (isRegistered(id)) return [400, { ok: false, error: 'الحساب مربوط - انتظر الاتصال' }];
+    // لو الجلسة مربوطة بس عالقة (مو متصلة): نصفّرها ونبدأ ربط جديد بدل ما نعلّق المستخدم بـ«انتظر الاتصال»
+    if (isRegistered(id)) {
+      await stopAccount(id).catch(() => {});
+      try { fs.rmSync(sessionDir(id), { recursive: true, force: true }); } catch { /* ignore */ }
+      r = rt(id); r.sock = null; r.status = 'idle'; r.qr = null; r.starting = false; r.retry = 0;
+    }
     ensureStarted(id);
     // ننتظر لحد ما يجهز الاتصال (أول رمز QR يعني جاهز لطلب رمز الربط)
     for (let i = 0; i < 40 && !(r.sock && r.status === 'qr'); i++) await sleep(500);
