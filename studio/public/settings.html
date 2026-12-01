@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الإعدادات — استوديو الفيديو</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0d10;--panel:#13161b;--line:#232830;--txt:#eef2f5;--sub:#98a3ad;--acc:#FF8A1F;--ok:#22c55e;--bad:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:'IBM Plex Sans Arabic',sans-serif;font-size:15px;line-height:1.6}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid var(--line)}
+header a{color:var(--txt);text-decoration:none;background:#1d232b;padding:8px 14px;border-radius:10px;font-weight:600}
+main{max-width:860px;margin:24px auto;padding:0 20px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px}
+h2{font-size:18px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--sub);margin:12px 0 6px}
+input,select{width:100%;background:#0e1115;border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:10px 12px;font:inherit}
+input:focus,select:focus{outline:2px solid color-mix(in srgb,var(--acc) 60%,transparent);border-color:transparent}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:200px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 18px;font-weight:600;background:#1d232b;color:var(--txt)}
+button.pri{background:linear-gradient(135deg,var(--acc),#e8620c);color:#fff}
+button:disabled{opacity:.5}
+.hint{font-size:12.5px;color:var(--sub);margin-top:6px}
+.key{display:flex;gap:8px;align-items:center}.key input{flex:1}
+.tag{font-size:12px;padding:2px 10px;border-radius:999px;background:#1d232b;color:var(--sub);white-space:nowrap}
+.tag.on{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.chk{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.chk:last-child{border:0}.chk .i{font-size:20px}.chk b{display:block}.chk small{color:var(--sub);display:block;direction:ltr;text-align:right;word-break:break-word}
+.chk .fix{color:#ffd7a8;font-size:13px}
+.msg{margin-top:12px;padding:10px 14px;border-radius:12px;background:#1a1f26;display:none}
+video{width:260px;border-radius:12px;margin-top:12px}
+#auth{max-width:440px;margin:60px auto}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><b>⚙️ إعدادات استوديو الفيديو</b><span style="display:flex;gap:10px"><a href="/">← الاستوديو</a><a href="#" id="logout" class="hide">خروج</a></span></header>
+
+<section id="auth" class="hide">
+  <h2 id="authTitle">تسجيل الدخول</h2>
+  <p class="hint" id="authHint"></p>
+  <label>كلمة المرور</label><input type="password" id="pw" autocomplete="current-password">
+  <div id="pw2Box" class="hide"><label>تأكيد كلمة المرور</label><input type="password" id="pw2" autocomplete="new-password"></div>
+  <button class="pri" id="authBtn" style="margin-top:14px;width:100%">دخول</button>
+  <div class="msg" id="authMsg"></div>
+</section>
+
+<main id="app" class="hide">
+  <section><h2>🩺 فحص النظام: هل الخادم قادر على صناعة الفيديو؟</h2>
+    <div class="row"><button class="pri" id="runCheck">تشغيل الفحص</button><button id="testRender">صناعة فيديو تجريبي (ثانية ونص)</button></div>
+    <div id="checks" style="margin-top:12px"></div>
+    <div id="trOut"></div>
+  </section>
+
+  <section><h2>🤖 الذكاء الاصطناعي (كتابة السيناريو)</h2>
+    <label>المزوّد المستخدم</label>
+    <select id="provider"><option value="auto">تلقائي (أول مفتاح متوفر: Claude ثم DeepSeek ثم NVIDIA)</option><option value="claude">Claude (Anthropic)</option><option value="deepseek">DeepSeek</option><option value="nvidia">NVIDIA NIM</option><option value="template">بدون ذكاء اصطناعي (قالب جاهز)</option></select>
+    <div class="row">
+      <div><label>مفتاح Claude (ANTHROPIC_API_KEY)</label><div class="key"><input type="password" id="anthropicKey" autocomplete="off" placeholder="sk-ant-..."><span class="tag" id="t_anthropicKey"></span></div></div>
+      <div><label>النموذج</label><input id="claudeModel"></div>
+    </div>
+    <div class="row">
+      <div><label>مفتاح DeepSeek</label><div class="key"><input type="password" id="deepseekKey" autocomplete="off" placeholder="sk-..."><span class="tag" id="t_deepseekKey"></span></div></div>
+      <div><label>النموذج</label><input id="deepseekModel"></div>
+    </div>
+    <div class="row">
+      <div><label>مفتاح NVIDIA (build.nvidia.com)</label><div class="key"><input type="password" id="nvidiaKey" autocomplete="off" placeholder="nvapi-..."><span class="tag" id="t_nvidiaKey"></span></div></div>
+      <div><label>النموذج</label><input id="nvidiaModel"></div>
+    </div>
+    <p class="hint">المفاتيح تُحفظ على الخادم فقط (ملف data/settings.json) ولا تُعرض كاملة أبداً. اترك الحقل فارغاً للإبقاء على المفتاح الحالي.</p>
+    <div class="row" style="margin-top:10px"><button id="testAi">اختبار الذكاء الاصطناعي</button><button id="clearKeys">حذف كل المفاتيح</button></div>
+    <div class="msg" id="aiMsg"></div>
+  </section>
+
+  <section><h2>🎬 إعدادات الفيديو والموقع</h2>
+    <div class="row">
+      <div><label>اسم الموقع</label><input id="siteTitle"></div>
+      <div><label>الجودة الافتراضية</label><select id="defaultFps"><option value="30">30 إطار</option><option value="60">60 إطار</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>أقصى مدة للفيديو (ثانية)</label><input type="number" id="maxSeconds" min="5" max="180"></div>
+      <div><label>سيناريوهات بالساعة لكل زائر</label><input type="number" id="scriptsPerHour" min="1"></div>
+      <div><label>فيديوهات بالساعة لكل زائر</label><input type="number" id="rendersPerHour" min="1"></div>
+    </div>
+  </section>
+
+  <section><h2>🛠️ متقدم</h2>
+    <div class="row">
+      <div><label>مسار ffmpeg (اختياري)</label><input id="ffmpegPath" placeholder="/usr/bin/ffmpeg" dir="ltr"></div>
+      <div><label>مسار Chromium (اختياري)</label><input id="chromiumPath" placeholder="/usr/bin/chromium" dir="ltr"></div>
+    </div>
+    <p class="hint">اتركهما فارغين: يُستخدم ffmpeg و Chromium المضمّنان مع التطبيق تلقائياً.</p>
+    <label>تغيير كلمة مرور المدير</label><input type="password" id="newPassword" autocomplete="new-password" placeholder="اتركه فارغاً لعدم التغيير">
+  </section>
+
+  <button class="pri" id="save" style="width:100%;padding:14px">💾 حفظ الإعدادات</button>
+  <div class="msg" id="saveMsg"></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const api = async (url, body) => {
+  const r = await fetch(url, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`); return j;
+};
+const msg = (id, text, ok = true) => { const m = $(id); m.textContent = text; m.style.display = 'block'; m.style.color = ok ? '#bbf7d0' : '#fecaca'; };
+const KEYS = ['anthropicKey', 'deepseekKey', 'nvidiaKey'];
+const FIELDS = ['provider', 'claudeModel', 'deepseekModel', 'nvidiaModel', 'siteTitle', 'defaultFps', 'maxSeconds', 'scriptsPerHour', 'rendersPerHour', 'ffmpegPath', 'chromiumPath'];
+
+async function start() {
+  const st = await api('/api/admin/status');
+  if (st.loggedIn) return openApp();
+  $('auth').classList.remove('hide');
+  if (!st.hasPassword) {
+    $('authTitle').textContent = 'إنشاء كلمة مرور المدير';
+    $('authHint').textContent = 'أول مرة: اختر كلمة مرور (8 أحرف على الأقل). احتفظ بها، هي اللي تحمي مفاتيحك.';
+    $('pw2Box').classList.remove('hide'); $('authBtn').textContent = 'إنشاء ودخول';
+  }
+  $('authBtn').onclick = async () => {
+    try {
+      if (!st.hasPassword) {
+        if ($('pw').value !== $('pw2').value) return msg('authMsg', 'كلمتا المرور غير متطابقتين', false);
+        await api('/api/admin/setup', { password: $('pw').value });
+      } else await api('/api/admin/login', { password: $('pw').value });
+      $('auth').classList.add('hide'); openApp();
+    } catch (e) { msg('authMsg', e.message, false); }
+  };
+  $('pw').onkeydown = (e) => { if (e.key === 'Enter' && st.hasPassword) $('authBtn').click(); };
+}
+function fill(s) {
+  for (const f of FIELDS) $(f).value = s[f] ?? '';
+  for (const k of KEYS) {
+    $(k).value = '';
+    const t = $('t_' + k), v = s[k];
+    t.className = 'tag' + (v.set ? ' on' : '');
+    t.textContent = v.set ? `✓ مضبوط ••••${v.last4}${v.source === 'env' ? ' (من الخادم)' : ''}` : 'غير مضبوط';
+  }
+}
+async function openApp() {
+  $('app').classList.remove('hide'); $('logout').classList.remove('hide');
+  fill(await api('/api/admin/settings'));
+}
+$('save').onclick = async () => {
+  const body = {}; for (const f of FIELDS) body[f] = $(f).value; for (const k of KEYS) body[k] = $(k).value;
+  if ($('newPassword').value) body.newPassword = $('newPassword').value;
+  try { fill(await api('/api/admin/settings', body)); $('newPassword').value = ''; msg('saveMsg', '✓ تم الحفظ'); } catch (e) { msg('saveMsg', e.message, false); }
+};
+$('clearKeys').onclick = async () => {
+  if (!confirm('حذف كل مفاتيح الذكاء الاصطناعي المحفوظة؟')) return;
+  fill(await api('/api/admin/settings', { anthropicKey: '__clear__', deepseekKey: '__clear__', nvidiaKey: '__clear__' })); msg('aiMsg', 'تم حذف المفاتيح');
+};
+$('testAi').onclick = async () => {
+  $('testAi').disabled = true; msg('aiMsg', '⏳ جاري الاختبار…');
+  try {
+    const r = await api('/api/admin/test-ai', { provider: $('provider').value === 'auto' ? undefined : $('provider').value });
+    msg('aiMsg', r.ok ? `✓ يعمل (${r.provider}): «${r.sample.map((s) => s.title).join(' / ')}»` : `✗ ${r.note || 'لم ينجح'}`, r.ok);
+  } catch (e) { msg('aiMsg', e.message, false); }
+  $('testAi').disabled = false;
+};
+$('runCheck').onclick = async () => {
+  $('runCheck').disabled = true; $('checks').textContent = '⏳ جاري الفحص (قد يأخذ دقيقة)…';
+  try {
+    const { checks } = await api('/api/admin/check', {});
+    $('checks').textContent = '';
+    for (const c of checks) {
+      const d = document.createElement('div'); d.className = 'chk';
+      const i = document.createElement('span'); i.className = 'i'; i.textContent = c.ok ? '✅' : '❌';
+      const b = document.createElement('div');
+      const t = document.createElement('b'); t.textContent = c.label;
+      const s = document.createElement('small'); s.textContent = c.detail;
+      b.append(t, s);
+      if (!c.ok && c.fix) { const f = document.createElement('div'); f.className = 'fix'; f.textContent = '💡 ' + c.fix; b.appendChild(f); }
+      d.append(i, b); $('checks').appendChild(d);
+    }
+    const ready = checks.filter((c) => ['ffmpeg', 'chromium', 'write'].includes(c.id)).every((c) => c.ok);
+    const sum = document.createElement('div'); sum.className = 'msg'; sum.style.display = 'block'; sum.style.color = ready ? '#bbf7d0' : '#fecaca';
+    sum.textContent = ready ? '✓ الخادم جاهز لصناعة الفيديو. جرّب «صناعة فيديو تجريبي».' : '✗ الخادم غير جاهز لصناعة الفيديو، راجع العناصر الحمراء.';
+    $('checks').appendChild(sum);
+  } catch (e) { $('checks').textContent = e.message; }
+  $('runCheck').disabled = false;
+};
+$('testRender').onclick = async () => {
+  $('testRender').disabled = true; $('trOut').textContent = '⏳ جاري الرسم…';
+  try {
+    const { id } = await api('/api/admin/test-render', {});
+    for (;;) {
+      await new Promise((r) => setTimeout(r, 1000));
+      const j = await api(`/api/jobs/${id}`);
+      $('trOut').textContent = { queued: '⏳ في الانتظار…', rendering: `⏳ رسم ${j.done}/${j.total}`, encoding: '⏳ ترميز الفيديو…' }[j.status] || '';
+      if (j.status === 'done') { const v = document.createElement('video'); v.src = j.url; v.controls = true; v.autoplay = true; v.muted = true; $('trOut').textContent = '✅ نجح! الخادم يصنع الفيديو:'; $('trOut').appendChild(v); break; }
+      if (j.status === 'error') { $('trOut').textContent = '❌ فشل: ' + j.error; break; }
+    }
+  } catch (e) { $('trOut').textContent = '❌ ' + e.message; }
+  $('testRender').disabled = false;
+};
+$('logout').onclick = async (e) => { e.preventDefault(); await api('/api/admin/logout', {}); location.reload(); };
+start().catch((e) => { document.body.textContent = e.message; });
+</script>
+</body>
+</html>

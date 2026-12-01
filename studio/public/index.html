@@ -59,7 +59,7 @@ video{width:100%;border-radius:14px;margin-top:12px;background:#000}
 <body>
 <header>
   <h1><i>🎬</i>استوديو الفيديو بالذكاء الاصطناعي</h1>
-  <small>اكتب فكرتك ← اختر الستايل ← ارفع صوتك ← حمّل الفيديو</small>
+  <span style="display:flex;gap:16px;align-items:center"><small>اكتب فكرتك ← اختر الستايل ← ارفع صوتك ← حمّل الفيديو</small><a href="/settings" style="color:#eef2f5;text-decoration:none;background:#1d232b;padding:8px 14px;border-radius:10px;font-weight:600">⚙️ الإعدادات</a></span>
 </header>
 <main>
   <div>
@@ -68,7 +68,7 @@ video{width:100%;border-radius:14px;margin-top:12px;background:#000}
       <div class="row" style="margin-top:10px;align-items:end">
         <div><label>مدة الفيديو</label><select id="secs"><option>15</option><option selected>20</option><option>30</option><option>45</option></select></div>
         <div><label>اللغة</label><select id="lang"><option value="ar">العربية</option><option value="en">English</option></select></div>
-        <div><label>الذكاء الاصطناعي</label><select id="prov"><option value="">الافتراضي</option><option value="deepseek">DeepSeek</option><option value="nvidia">NVIDIA</option></select></div>
+        <div><label>الذكاء الاصطناعي</label><select id="prov"><option value="">الافتراضي</option><option value="claude">Claude</option><option value="deepseek">DeepSeek</option><option value="nvidia">NVIDIA</option></select></div>
         <div style="flex:2"><button class="pri" id="gen" style="width:100%">✨ اكتب السيناريو بالذكاء الاصطناعي</button></div>
       </div>
       <div class="note" id="genNote"></div>
@@ -307,7 +307,7 @@ $('gen').onclick = async () => {
     P.scenes = s.scenes.map((x) => ({ ...x, image: null, dur: 3 }));
     renderAll(); autoTime();
     if (r.note) { $('genNote').textContent = r.note; $('genNote').style.display = 'block'; }
-    else if (r.provider) { $('genNote').textContent = `✓ كُتب بواسطة ${r.provider === 'nvidia' ? 'NVIDIA' : 'DeepSeek'}`; $('genNote').style.display = 'block'; }
+    else if (r.provider) { $('genNote').textContent = `✓ كُتب بواسطة ${{ claude: 'Claude', deepseek: 'DeepSeek', nvidia: 'NVIDIA' }[r.provider] || r.provider}`; $('genNote').style.display = 'block'; }
   } catch (e) { $('genNote').textContent = e.message; $('genNote').style.display = 'block'; }
   btn.disabled = false; btn.textContent = '✨ اكتب السيناريو بالذكاء الاصطناعي';
 };
@@ -334,6 +334,7 @@ $('render').onclick = async () => {
   btn.disabled = false;
 };
 
+fetch('/api/info').then((r) => r.json()).then((i) => { if (i.title) { document.title = i.title; document.querySelector('header h1').lastChild.textContent = i.title; } if (!localStorage.getItem('studio-project')) { P.fps = i.defaultFps; } }).catch(() => {});
 renderAll();
 </script>
 </body>
