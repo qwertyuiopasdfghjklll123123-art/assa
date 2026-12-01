@@ -2,9 +2,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
-export const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
+const APP_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Keep settings (API keys) and uploads out of the web root: if the app was unpacked inside public_html,
+// store data in ~/videostudio-data instead, so Apache can never serve settings.json.
+export const DATA = process.env.STUDIO_DATA_DIR
+  || (/[\\/]public_html([\\/]|$)/.test(APP_ROOT) ? path.join(os.homedir(), 'videostudio-data') : path.join(APP_ROOT, 'data'));
+fs.mkdirSync(DATA, { recursive: true });
+// extra guard for Apache hosts: deny web access to the data folder
+try {
+  const ht = path.join(DATA, '.htaccess');
+  if (!fs.existsSync(ht)) fs.writeFileSync(ht, '<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n  Deny from all\n</IfModule>\n');
+} catch { /* read-only is fine */ }
 const FILE = path.join(DATA, 'settings.json');
 
 const DEFAULTS = {
